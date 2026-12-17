@@ -14,9 +14,9 @@ import { PassPage } from './views/PassPage';
 import { ResearchPage } from './views/ResearchPage';
 import { ProfileView } from './views/ProfileView';
 import { PlayView } from './views/PlayView';
-import { WorldView } from './views/WorldView';
 import { NotificationsView } from './views/NotificationsView';
 import { WorkoutLivePage } from './views/WorkoutLivePage';
+import { WinterEventModal } from './views/WinterEventModal';
 import { NotificationModal } from './components/NotificationModal';
 import { OnboardingModal } from './components/OnboardingModal';
 
@@ -115,9 +115,7 @@ const GameClientViewport = () => {
         )}
 
         {currentPage === 'events' && (
-          <SubPageWrapper>
-            <WorldView />
-          </SubPageWrapper>
+          <WinterEventModal onClose={() => navigationManager.goBack()} />
         )}
 
         {currentPage === 'notifications' && (

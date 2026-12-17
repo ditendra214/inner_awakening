@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
+  <defs>
+    <linearGradient id="bag" x1="57" y1="91" x2="201" y2="219" gradientUnits="userSpaceOnUse"><stop stop-color="#b978ff"/><stop offset=".45" stop-color="#3969e9"/><stop offset="1" stop-color="#122d72"/></linearGradient>
+    <linearGradient id="gem" x1="84" y1="49" x2="173" y2="139" gradientUnits="userSpaceOnUse"><stop stop-color="#f2ffff"/><stop offset=".35" stop-color="#75f1ff"/><stop offset="1" stop-color="#2871ff"/></linearGradient>
+    <filter id="glow" x="10" y="4" width="236" height="248" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="8"/></filter>
+  </defs>
+  <ellipse cx="129" cy="213" rx="84" ry="19" fill="#00d8ff" opacity=".22" filter="url(#glow)"/>
+  <path d="M76 99c-12-17-10-35 3-43 11-7 22 0 31 11 10-13 26-21 41-14 15 7 17 22 11 43l42 32-22 88c-3 12-14 20-27 20H91c-13 0-24-8-27-20l-22-88 34-29Z" fill="url(#bag)" stroke="#9aefff" stroke-width="5"/>
+  <path d="M77 100c25 20 80 21 109-1l17 32c-42 28-105 28-145 0l19-31Z" fill="#123d91" stroke="#67eaff" stroke-width="4"/>
+  <path d="m106 117 22 13 22-13v25l-22 14-22-14v-25Z" fill="#ffd75d" stroke="#fff0a6" stroke-width="3"/>
+  <path d="m78 54 10-26 17 14-6 25-21-13Z" fill="url(#gem)" stroke="#d5ffff" stroke-width="3"/>
+  <path d="m108 48 18-40 24 35-8 33-34-28Z" fill="url(#gem)" stroke="#e3ffff" stroke-width="3"/>
+  <path d="m151 52 21-28 11 39-21 17-11-28Z" fill="url(#gem)" stroke="#d5ffff" stroke-width="3"/>
+  <path d="m48 148 19 11-7 25-18-7 6-29Zm160 4-18 12 9 22 16-8-7-26Z" fill="#77edff" opacity=".9"/>
+  <path d="m79 177 11-8 9 14-11 10-9-16Zm97 8 13-12 9 15-14 11-8-14Z" fill="#eaffff" opacity=".9"/>
+</svg>
