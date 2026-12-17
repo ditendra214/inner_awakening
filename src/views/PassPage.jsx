@@ -1,232 +1,199 @@
-import React, { useState } from 'react';
-import { ArrowLeft, Lock, Check, Crown, Sparkles, Clock } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import {
+  ArrowLeft, Check, ChevronLeft, ChevronRight, CircleHelp, Clock3, Crown,
+  Gift, LockKeyhole, MessageSquareText, Sparkles, Star, Target, Trophy, X, Zap
+} from 'lucide-react';
 import { useGame } from '../context/GameContext';
 import { navigationManager } from '../services/navigationManager';
 import { sound } from '../services/soundEngine';
-import { SciFiIcon } from '../components/icons/GameIcons';
+import './PassPage.css';
 
 const SEASON_MILESTONES = [
-  { level: 1, xpNeeded: 100, free: { label: '100 FitCoins', coins: 100, icon: '🪙' }, premium: { label: '25 Crystals', crystals: 25, icon: '💎' } },
-  { level: 2, xpNeeded: 250, free: { label: '+150 XP Boost', xp: 150, icon: '⚡' }, premium: { label: '250 FitCoins', coins: 250, icon: '🪙' } },
-  { level: 3, xpNeeded: 400, free: { label: '150 FitCoins', coins: 150, icon: '🪙' }, premium: { label: '45 Crystals', crystals: 45, icon: '💎' } },
-  { level: 4, xpNeeded: 600, free: { label: '15 Crystals', crystals: 15, icon: '💎' }, premium: { label: '+350 XP Core', xp: 350, icon: '🔥' } },
-  { level: 5, xpNeeded: 850, free: { label: '300 FitCoins', coins: 300, icon: '🪙' }, premium: { label: 'Monarch Trail Pass', coins: 500, crystals: 60, icon: '👑' } },
-  { level: 6, xpNeeded: 1150, free: { label: '25 Crystals', crystals: 25, icon: '💎' }, premium: { label: '750 FitCoins', coins: 750, icon: '🛡️' } }
+  { level: 1, xpNeeded: 100, free: { label: '100 FitCoins', coins: 100, icon: '◉', tone: 'coin' }, premium: { label: '25 Crystals', crystals: 25, icon: '◆', tone: 'crystal' } },
+  { level: 2, xpNeeded: 250, free: { label: '150 XP Boost', xp: 150, icon: 'ϟ', tone: 'xp' }, premium: { label: '250 FitCoins', coins: 250, icon: '◉', tone: 'coin' } },
+  { level: 3, xpNeeded: 400, free: { label: '150 FitCoins', coins: 150, icon: '◉', tone: 'coin' }, premium: { label: '45 Crystals', crystals: 45, icon: '◆', tone: 'crystal' } },
+  { level: 4, xpNeeded: 600, free: { label: '15 Crystals', crystals: 15, icon: '◆', tone: 'crystal' }, premium: { label: '350 XP Core', xp: 350, icon: 'ϟ', tone: 'xp' } },
+  { level: 5, xpNeeded: 850, free: { label: '300 FitCoins', coins: 300, icon: '◉', tone: 'coin' }, premium: { label: 'Monarch Trail', coins: 500, crystals: 60, icon: '♛', tone: 'legendary' } },
+  { level: 6, xpNeeded: 1150, free: { label: '25 Crystals', crystals: 25, icon: '◆', tone: 'crystal' }, premium: { label: '750 FitCoins', coins: 750, icon: '◉', tone: 'coin' } },
 ];
-
 const PREMIUM_PASS_COST = 250;
+
+const getRewardProgress = (passXp, milestones) => {
+  const completed = milestones.filter((milestone) => passXp >= milestone.xpNeeded);
+  const next = milestones.find((milestone) => passXp < milestone.xpNeeded);
+  const previousXp = completed.at(-1)?.xpNeeded ?? 0;
+  const percentage = next
+    ? Math.max(0, Math.min(100, Math.round(((passXp - previousXp) / (next.xpNeeded - previousXp)) * 100)))
+    : 100;
+  return { tier: completed.length, next, percentage };
+};
 
 export const PassPage = () => {
   const {
-    blueCrystals,
-    passXp,
-    premiumPassOwned,
-    claimedPassLevels,
-    claimPassReward,
-    buyPremiumPass
+    blueCrystals = 0, fitCoins = 0, passXp = 0, premiumPassOwned = false,
+    claimedPassLevels = [], claimPassReward, buyPremiumPass,
+    dailySteps = 0, stepGoal = 8000, streak = 0,
   } = useGame();
 
-  const [selectedMilestone, setSelectedMilestone] = useState(SEASON_MILESTONES[0]);
+  const [activeTab, setActiveTab] = useState('pass');
+  const [selectedLevel, setSelectedLevel] = useState(() => Math.max(1, SEASON_MILESTONES.reduce((level, milestone) => (passXp >= milestone.xpNeeded ? milestone.level : level), 0)));
   const [feedback, setFeedback] = useState('');
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [rail, setRail] = useState(null);
+  const progress = useMemo(() => getRewardProgress(passXp, SEASON_MILESTONES), [passXp]);
+  const selectedMilestone = SEASON_MILESTONES.find((item) => item.level === selectedLevel) ?? SEASON_MILESTONES[0];
 
-  const currentSeasonLevel = SEASON_MILESTONES.reduce(
-    (acc, m) => (passXp >= m.xpNeeded ? m.level : acc),
-    0
-  );
-  const nextMilestone = SEASON_MILESTONES.find((m) => passXp < m.xpNeeded);
-  const progressPct = nextMilestone
-    ? Math.min(100, Math.round((passXp / nextMilestone.xpNeeded) * 100))
-    : 100;
-
-  const handleClaim = (lvl, tier, reward) => {
-    const key = `${lvl}_${tier}`;
-    if (claimedPassLevels.includes(key)) return;
+  const handleClaim = (level, tier, reward) => {
+    const claimKey = `${level}_${tier}`;
+    if (claimedPassLevels.includes(claimKey)) return;
     if (tier === 'premium' && !premiumPassOwned) {
-      setFeedback('Unlock Premium Pass to claim Premium Track rewards.');
+      setFeedback('Unlock the Premium Pass to claim this reward.');
       return;
     }
-    const ok = claimPassReward(key, reward);
-    if (ok) {
-      setFeedback(`Claimed Lv.${lvl} ${tier.toUpperCase()} reward: ${reward.label}!`);
-    }
+    const ok = claimPassReward(claimKey, reward);
+    if (ok) setFeedback(`Tier ${level} ${tier} reward claimed: ${reward.label}.`);
   };
 
   const handleBuyPremium = () => {
-    const res = buyPremiumPass(PREMIUM_PASS_COST);
-    setFeedback(res.message);
+    const result = buyPremiumPass(PREMIUM_PASS_COST);
+    setFeedback(result.message);
   };
 
+  const openMissions = () => {
+    sound.playClick();
+    navigationManager.openPage('missions');
+  };
+
+  const goals = [
+    { title: 'Walk the Night Road', detail: 'Reach your daily step target', value: dailySteps, target: Math.max(1, stepGoal), display: `${dailySteps.toLocaleString()} / ${stepGoal.toLocaleString()} steps`, icon: '⌁', color: 'cyan' },
+    { title: 'Hold Your Streak', detail: 'Keep your movement streak alive', value: Math.min(streak, 7), target: 7, display: `${streak} / 7 days`, icon: '✦', color: 'gold' },
+    { title: 'Earn Season XP', detail: 'Complete activity to advance the pass', value: passXp, target: SEASON_MILESTONES.at(-1).xpNeeded, display: `${passXp.toLocaleString()} / ${SEASON_MILESTONES.at(-1).xpNeeded.toLocaleString()} XP`, icon: 'ϟ', color: 'violet' },
+  ];
+
   return (
-    <div className="w-full h-full flex flex-col bg-[#050812] text-slate-100 select-none overflow-hidden">
-      {/* Header */}
-      <header className="h-16 px-6 border-b border-amber-500/20 bg-[#070b16]/90 flex items-center justify-between backdrop-blur-md">
-        <div className="flex items-center space-x-4">
-          <button
-            onClick={() => {
-              sound.playClick();
-              navigationManager.goBack();
-            }}
-            className="flex items-center space-x-2 px-3 py-1.5 rounded-xl bg-slate-900/80 hover:bg-amber-500/20 text-slate-300 hover:text-amber-400 border border-slate-700/60 hover:border-amber-400 transition-all"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span className="font-cyber text-xs font-bold uppercase">BACK</span>
-          </button>
+    <main className="season-pass" aria-label="Season of Night pass">
+      <div className="season-pass__backdrop" />
+      <div className="season-pass__grain" />
 
-          <div className="flex items-center space-x-2.5">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-yellow-600 flex items-center justify-center text-black shadow-[0_0_14px_rgba(245,158,11,0.5)]">
-              <SciFiIcon name="pass" size={20} />
-            </div>
-            <div>
-              <h1 className="font-cyber font-black text-base tracking-wider text-white uppercase gold-glow-text">
-                SEASON 1 PASS // AWAKENING TRACK
-              </h1>
-              <p className="text-[10px] text-slate-400 font-mono flex items-center gap-1.5">
-                <Clock className="w-3 h-3 text-cyan-400" />
-                <span>24 Days Remaining • Free &amp; Premium Milestones</span>
-              </p>
-            </div>
-          </div>
+      <header className="season-header">
+        <div className="season-header__utility">
+          <button className="season-round-button" aria-label="Back to lobby" title="Back to lobby" onClick={() => { sound.playClick(); navigationManager.goBack(); }}><ArrowLeft /></button>
+          <button className="season-round-button" aria-label="Season pass help" title="Help" onClick={() => { sound.playClick(); setHelpOpen(true); }}><CircleHelp /></button>
+          <button className="season-round-button" aria-label="Open notifications" title="Notifications" onClick={() => { sound.playClick(); navigationManager.openPage('notifications'); }}><MessageSquareText /></button>
         </div>
-
-        <div className="flex items-center space-x-3">
-          <div className="px-3 py-1.5 rounded-xl bg-cyan-950/40 border border-cyan-500/30 text-cyan-300 font-mono text-xs font-bold">
-            💎 {(blueCrystals ?? 0).toLocaleString()}
-          </div>
-          {!premiumPassOwned ? (
-            <button
-              type="button"
-              onClick={handleBuyPremium}
-              className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-400 text-black font-cyber text-xs font-black uppercase tracking-wider shadow-[0_0_16px_rgba(245,158,11,0.5)] hover:brightness-110"
-            >
-              BUY PREMIUM PASS ({PREMIUM_PASS_COST} 💎)
-            </button>
-          ) : (
-            <span className="px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400 text-amber-300 font-cyber text-xs font-bold flex items-center gap-1.5">
-              <Crown className="w-3.5 h-3.5" /> PREMIUM ACTIVE
-            </span>
-          )}
+        <div className="season-title-lockup">
+          <span className="season-title-lockup__rule"><i /></span>
+          <div className="season-title-lockup__eyebrow">AWAKENING SEASON • 01</div>
+          <h1>Season of Night</h1>
+          <span className="season-title-lockup__sub">THE MOONLIT AWAKENING</span>
+        </div>
+        <div className="season-wallet" aria-label={`${blueCrystals.toLocaleString()} blue crystals`}>
+          <span className="season-wallet__gem">◆</span>
+          <span className="season-wallet__amount">{blueCrystals.toLocaleString()}</span>
+          <span className="season-wallet__label">CRYSTALS</span>
         </div>
       </header>
 
-      {/* Main Content */}
-      <div className="flex-1 p-6 overflow-y-auto space-y-5">
-        {/* Progress Bar */}
-        <div className="p-5 rounded-2xl bg-[#090f1f]/90 border border-cyan-500/30">
-          <div className="flex items-center justify-between text-xs font-mono mb-2">
-            <span className="text-cyan-300 font-bold">
-              SEASON TIER {currentSeasonLevel} / {SEASON_MILESTONES.length}
-            </span>
-            <span className="text-slate-300">
-              {passXp.toLocaleString()} {nextMilestone ? `/ ${nextMilestone.xpNeeded.toLocaleString()} PASS XP` : 'MAX TIER'}
-            </span>
-          </div>
-          <div className="w-full h-3 rounded-full bg-slate-800 overflow-hidden border border-slate-700">
-            <div
-              className="h-full bg-gradient-to-r from-cyan-400 via-blue-500 to-amber-400 transition-all duration-500"
-              style={{ width: `${progressPct}%` }}
-            />
-          </div>
-          {feedback && (
-            <div className="mt-3 text-xs font-mono text-amber-300">{feedback}</div>
-          )}
-        </div>
+      <nav className="season-tabs" aria-label="Season sections">
+        <button className={activeTab === 'pass' ? 'is-active' : ''} onClick={() => { sound.playClick(); setActiveTab('pass'); }}>SEASON PASS</button>
+        <button className={activeTab === 'goals' ? 'is-active' : ''} onClick={() => { sound.playClick(); setActiveTab('goals'); }}>SEASON GOALS</button>
+      </nav>
 
-        {/* Horizontal Scrollable Milestone Track */}
-        <div className="flex gap-4 overflow-x-auto pb-4">
-          {SEASON_MILESTONES.map((m) => {
-            const unlocked = passXp >= m.xpNeeded;
-            const freeClaimed = claimedPassLevels.includes(`${m.level}_free`);
-            const premClaimed = claimedPassLevels.includes(`${m.level}_premium`);
+      {activeTab === 'pass' ? (
+        <section className="season-content" aria-label="Season reward track">
+          <aside className="season-hero" aria-label="Season featured champion">
+            <img src="/assets/season-hero-valkyrie.jpg" alt="Fantasy winged warrior champion" />
+            <div className="season-hero__veil" />
+            <div className="season-hero__copy">
+              <span>SEASON CHAMPION</span>
+              <h2>Moonlit Valkyrie</h2>
+              <p>Claim the night. Forge your legend.</p>
+            </div>
+            <div className="season-hero__seal"><Star size={15} fill="currentColor" /> FEATURED REWARD</div>
+          </aside>
 
-            return (
-              <div
-                key={m.level}
-                onClick={() => setSelectedMilestone(m)}
-                className={`min-w-[210px] rounded-2xl p-4 border transition-all cursor-pointer flex flex-col gap-3 ${
-                  selectedMilestone.level === m.level
-                    ? 'border-amber-400 bg-[#101830]'
-                    : 'border-slate-800 bg-[#090f1f]/90 hover:border-cyan-500/40'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-cyber text-xs font-black text-white">TIER {m.level}</span>
-                  <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full ${unlocked ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'}`}>
-                    {m.xpNeeded} XP
-                  </span>
-                </div>
+          <div className="season-main-column">
+            <div className="season-overview">
+              <div className="season-pass-card">
+                <div className="season-card-emblem"><Crown size={27} /></div>
+                <div className="season-pass-card__text"><span>MY PASS</span><strong>{premiumPassOwned ? 'Premium Pass' : 'Free Pass'}</strong><small>{premiumPassOwned ? 'ALL REWARD TRACKS UNLOCKED' : 'UPGRADE TO UNLOCK THE GOLD TRACK'}</small></div>
+                {!premiumPassOwned && <button className="season-premium-button" onClick={handleBuyPremium}><Crown size={15} /> UNLOCK <b>{PREMIUM_PASS_COST}</b><span>◆</span></button>}
+              </div>
 
-                {/* Free Reward Box */}
-                <div className="p-3 rounded-xl bg-slate-900/90 border border-slate-700/70 space-y-2">
-                  <div className="text-[10px] font-mono text-cyan-300 uppercase">FREE TRACK</div>
-                  <div className="flex items-center gap-2 text-xs font-bold text-white">
-                    <span className="text-lg">{m.free.icon}</span>
-                    <span>{m.free.label}</span>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={!unlocked || freeClaimed}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleClaim(m.level, 'free', m.free);
-                    }}
-                    className={`w-full py-1.5 rounded-lg font-cyber text-[10px] font-black uppercase ${
-                      freeClaimed
-                        ? 'bg-emerald-950/60 text-emerald-300 border border-emerald-500/40'
-                        : unlocked
-                          ? 'bg-cyan-400 text-black hover:brightness-110'
-                          : 'bg-slate-800 text-slate-500 cursor-not-allowed'
-                    }`}
-                  >
-                    {freeClaimed ? '✓ CLAIMED' : unlocked ? 'CLAIM' : 'LOCKED'}
-                  </button>
-                </div>
+              <div className="season-progress-card">
+                <div className="season-progress-card__top"><span>SEASON PROGRESS</span><span className="season-tier">TIER <b>{progress.tier}</b><i>/ 6</i></span></div>
+                <div className="season-progress-card__xp">{progress.next ? `${Math.max(0, passXp - (SEASON_MILESTONES[progress.tier - 1]?.xpNeeded ?? 0)).toLocaleString()} / ${(progress.next.xpNeeded - (SEASON_MILESTONES[progress.tier - 1]?.xpNeeded ?? 0)).toLocaleString()} XP` : 'MAX TIER REACHED'}</div>
+                <div className="season-meter"><div style={{ width: `${progress.percentage}%` }} /></div>
+                <small>{passXp.toLocaleString()} TOTAL PASS XP {progress.next ? `• ${progress.next.xpNeeded - passXp} TO NEXT TIER` : '• ALL TIERS COMPLETE'}</small>
+              </div>
+            </div>
 
-                {/* Premium Reward Box */}
-                <div className="p-3 rounded-xl bg-gradient-to-b from-amber-950/40 to-slate-950 border border-amber-500/40 space-y-2 relative">
-                  <div className="flex items-center justify-between text-[10px] font-mono text-amber-300 uppercase">
-                    <span>PREMIUM</span>
-                    {!premiumPassOwned && <Lock className="w-3 h-3 text-amber-400" />}
-                  </div>
-                  <div className="flex items-center gap-2 text-xs font-bold text-white">
-                    <span className="text-lg">{m.premium.icon}</span>
-                    <span>{m.premium.label}</span>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={!unlocked || !premiumPassOwned || premClaimed}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleClaim(m.level, 'premium', m.premium);
-                    }}
-                    className={`w-full py-1.5 rounded-lg font-cyber text-[10px] font-black uppercase ${
-                      premClaimed
-                        ? 'bg-emerald-950/60 text-emerald-300 border border-emerald-500/40'
-                        : unlocked && premiumPassOwned
-                          ? 'bg-amber-400 text-black hover:brightness-110'
-                          : 'bg-slate-800 text-slate-500 cursor-not-allowed'
-                    }`}
-                  >
-                    {premClaimed ? '✓ CLAIMED' : !premiumPassOwned ? 'PASS REQUIRED' : unlocked ? 'CLAIM' : 'LOCKED'}
-                  </button>
+            <div className="season-track-panel">
+              <div className="season-track-heading">
+                <div><span>REWARD PATH</span><strong>Choose your next claim</strong></div>
+                <div className="season-track-controls">
+                  <button aria-label="Scroll rewards left" onClick={() => rail?.scrollBy({ left: -300, behavior: 'smooth' })}><ChevronLeft /></button>
+                  <button aria-label="Scroll rewards right" onClick={() => rail?.scrollBy({ left: 300, behavior: 'smooth' })}><ChevronRight /></button>
                 </div>
               </div>
-            );
-          })}
-        </div>
+              <div className="season-track-legend"><span><i className="free-dot" /> FREE TRACK</span><span><i className="premium-dot" /> PREMIUM TRACK</span><span className="season-track-legend__coins">◉ {fitCoins.toLocaleString()} FITCOINS</span></div>
 
-        {/* Selected Milestone Details */}
-        <div className="p-4 rounded-2xl bg-[#090f1f]/80 border border-slate-800 flex items-center justify-between">
-          <div>
-            <div className="text-[10px] font-cyber text-amber-400 uppercase">
-              TIER {selectedMilestone.level} MILESTONE DETAILS
-            </div>
-            <div className="text-sm font-bold text-white mt-0.5">
-              Free: {selectedMilestone.free.label} • Premium: {selectedMilestone.premium.label}
+              <div className="season-reward-track" ref={setRail}>
+                {SEASON_MILESTONES.map((milestone) => {
+                  const unlocked = passXp >= milestone.xpNeeded;
+                  const isSelected = selectedLevel === milestone.level;
+                  const freeClaimed = claimedPassLevels.includes(`${milestone.level}_free`);
+                  const premiumClaimed = claimedPassLevels.includes(`${milestone.level}_premium`);
+                  return (
+                    <article key={milestone.level} className={`season-tier-card ${isSelected ? 'is-selected' : ''} ${unlocked ? 'is-unlocked' : ''}`} onClick={() => { sound.playClick(); setSelectedLevel(milestone.level); }}>
+                      <button className="season-tier-card__level" aria-label={`Select tier ${milestone.level}`}><span>{milestone.level}</span></button>
+                      <div className="season-tier-card__xp">{milestone.xpNeeded.toLocaleString()} XP</div>
+                      <RewardTile track="FREE" reward={milestone.free} unlocked={unlocked} claimed={freeClaimed} onClaim={() => handleClaim(milestone.level, 'free', milestone.free)} />
+                      <RewardTile track="PREMIUM" reward={milestone.premium} unlocked={unlocked} claimed={premiumClaimed} locked={!premiumPassOwned} onClaim={() => handleClaim(milestone.level, 'premium', milestone.premium)} />
+                    </article>
+                  );
+                })}
+              </div>
+              <div className="season-selected-line"><Sparkles size={15} /><span>TIER {selectedMilestone.level} REWARDS</span><b>{selectedMilestone.free.label}</b><i>+</i><b>{selectedMilestone.premium.label}</b></div>
+              {feedback && <div className="season-feedback" role="status">{feedback}<button aria-label="Dismiss message" onClick={() => setFeedback('')}><X size={14} /></button></div>}
+              <footer className="season-track-footer"><span><Clock3 size={14} /> SEASON ENDS IN <b>24 DAYS</b></span><span>Earn pass XP through movement and missions</span></footer>
             </div>
           </div>
-          <Sparkles className="w-5 h-5 text-amber-400" />
-        </div>
-      </div>
-    </div>
+        </section>
+      ) : (
+        <section className="season-goals-view" aria-label="Season goals">
+          <div className="season-goals-intro"><div><span>THE MOONLIT TRIALS</span><h2>Season Goals</h2><p>Turn daily movement into progress on your Season Pass.</p></div><div className="season-goals-medal"><Trophy size={32} /><span>SEASON 01</span></div></div>
+          <div className="season-goal-grid">
+            {goals.map((goal) => {
+              const percent = Math.min(100, Math.round((goal.value / goal.target) * 100));
+              const complete = percent >= 100;
+              return <article className={`season-goal-card tone-${goal.color}`} key={goal.title}>
+                <div className="season-goal-card__icon">{goal.icon}</div>
+                <div className="season-goal-card__kicker">{complete ? 'TRIAL COMPLETE' : 'ACTIVE TRIAL'}</div>
+                <h3>{goal.title}</h3><p>{goal.detail}</p>
+                <div className="season-goal-card__progress"><div><span>{goal.display}</span><b>{percent}%</b></div><i><em style={{ width: `${percent}%` }} /></i></div>
+                <div className="season-goal-card__reward"><Gift size={17} /><span>PASS XP PROGRESS</span><strong>{complete ? <Check size={16} /> : <Zap size={15} />}</strong></div>
+                <button className="season-goal-card__button" onClick={openMissions}>{complete ? 'VIEW MISSIONS' : 'OPEN MISSIONS'} <ChevronRight size={15} /></button>
+              </article>;
+            })}
+          </div>
+          <div className="season-goals-note"><Target size={18} /><span>Season XP is earned from verified activity. Your pass progress updates automatically as you move.</span></div>
+          {feedback && <div className="season-feedback" role="status">{feedback}<button aria-label="Dismiss message" onClick={() => setFeedback('')}><X size={14} /></button></div>}
+        </section>
+      )}
+
+      {helpOpen && <div className="season-help-scrim" role="presentation" onClick={() => setHelpOpen(false)}><section className="season-help-dialog" role="dialog" aria-modal="true" aria-labelledby="season-help-title" onClick={(event) => event.stopPropagation()}><button className="season-help-close" aria-label="Close help" onClick={() => setHelpOpen(false)}><X /></button><div className="season-help-icon"><CircleHelp /></div><span>FIELD GUIDE</span><h2 id="season-help-title">How the pass works</h2><p>Earn Season XP through movement and missions. Reaching a tier unlocks its Free reward. Premium rewards need the Premium Pass and the same tier unlock.</p><p>Choose a reward card to inspect it, then claim each unlocked reward once. Premium Pass costs {PREMIUM_PASS_COST} Blue Crystals.</p><button className="season-help-ok" onClick={() => setHelpOpen(false)}>UNDERSTOOD</button></section></div>}
+    </main>
   );
 };
+
+function RewardTile({ track, reward, unlocked, claimed, locked = false, onClaim }) {
+  return <div className={`season-reward-tile ${track === 'PREMIUM' ? 'is-premium' : 'is-free'} ${reward.tone}`}>
+    <span className="season-reward-tile__track">{track}</span>
+    <div className={`season-reward-tile__art art-${reward.tone}`}>{reward.icon}</div>
+    <strong>{reward.label}</strong>
+    <button className={`season-claim ${claimed ? 'is-claimed' : ''}`} disabled={claimed || locked || !unlocked} onClick={(event) => { event.stopPropagation(); onClaim(); }}>
+      {claimed ? <><Check size={13} /> CLAIMED</> : locked ? <><LockKeyhole size={12} /> PREMIUM</> : unlocked ? 'CLAIM' : <><LockKeyhole size={11} /> LOCKED</>}
+    </button>
+  </div>;
+}

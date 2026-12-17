@@ -1,0 +1,193 @@
+.season-pass {
+  --sp-gold: #f2bd68;
+  --sp-gold-bright: #ffe2a1;
+  --sp-cyan: #8fe8e9;
+  --sp-ink: #090b12;
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  color: #f8f3ea;
+  background: #090b12;
+  font-family: 'Rajdhani', 'Arial Narrow', sans-serif;
+}
+.season-pass * { box-sizing: border-box; }
+.season-pass button { font: inherit; color: inherit; }
+.season-pass__backdrop,
+.season-pass__grain { position: absolute; inset: 0; z-index: -2; pointer-events: none; }
+.season-pass__backdrop {
+  background-image: linear-gradient(90deg, rgba(8, 10, 16, .43), rgba(9, 10, 15, .34) 47%, rgba(7, 8, 13, .61)), linear-gradient(0deg, rgba(7, 8, 13, .78), transparent 52%, rgba(7, 8, 13, .2)), url('/assets/season-night-castle.jpg');
+  background-position: center 48%; background-size: cover;
+  animation: season-background-arrive 1s ease-out both;
+}
+.season-pass__grain { z-index: -1; opacity: .16; background-image: radial-gradient(rgba(255,255,255,.45) .55px, transparent .8px); background-size: 4px 4px; mix-blend-mode: soft-light; }
+.season-header { height: 95px; display: grid; grid-template-columns: minmax(200px, 1fr) minmax(340px, 1.5fr) minmax(200px, 1fr); align-items: center; padding: 0 clamp(16px, 2.4vw, 42px); background: linear-gradient(180deg, rgba(10,9,12,.9), rgba(10,9,12,.58)); border-bottom: 1px solid rgba(240,194,126,.3); }
+.season-header__utility { display: flex; align-items: center; gap: 12px; }
+.season-round-button { width: 50px; height: 50px; display: grid; place-items: center; padding: 0; border: 1px solid rgba(255,215,153,.72); border-radius: 50%; background: radial-gradient(circle at 35% 20%, rgba(255,255,255,.2), rgba(53,36,28,.82) 58%, rgba(8,9,13,.96)); color: #fff7ea; box-shadow: 0 0 0 3px rgba(8,8,10,.55), 0 0 18px rgba(234,168,91,.18), inset 0 0 0 3px rgba(240,192,119,.17); cursor: pointer; transition: transform .2s, box-shadow .2s, color .2s; }
+.season-round-button svg { width: 23px; height: 23px; }
+.season-round-button:hover, .season-round-button:focus-visible { color: var(--sp-gold-bright); transform: translateY(-2px) scale(1.04); box-shadow: 0 0 0 3px rgba(8,8,10,.55), 0 0 25px rgba(250,193,105,.48), inset 0 0 0 3px rgba(240,192,119,.28); outline: none; }
+.season-title-lockup { position: relative; text-align: center; min-width: 0; padding: 7px 12px 5px; }
+.season-title-lockup__rule { position: relative; height: 8px; display: block; margin: 0 auto 1px; max-width: 470px; border-top: 2px solid #d29d5b; filter: drop-shadow(0 0 4px rgba(240,183,95,.5)); }
+.season-title-lockup__rule i { position: absolute; width: 18px; height: 18px; left: calc(50% - 9px); top: -11px; transform: rotate(45deg); border: 2px solid #f4d79c; background: linear-gradient(135deg, #66758a, #182334 55%, #b89058); box-shadow: 0 0 8px rgba(255,215,145,.45); }
+.season-title-lockup h1 { margin: 0; color: #fbf6ed; font-size: clamp(23px, 2.05vw, 34px); line-height: 1.04; font-weight: 500; letter-spacing: .045em; text-shadow: 0 2px 16px #000; }
+.season-title-lockup__eyebrow, .season-title-lockup__sub { display: block; color: #dfc18d; font-family: 'Share Tech Mono', monospace; font-size: 8px; letter-spacing: .2em; }
+.season-title-lockup__sub { margin-top: 2px; font-size: 7px; letter-spacing: .29em; color: rgba(231,207,164,.68); }
+.season-wallet { justify-self: end; min-width: 145px; display: grid; grid-template-columns: 42px 1fr; grid-template-rows: 25px 14px; align-items: center; padding: 5px 17px 5px 5px; border: 1px solid rgba(220,174,108,.56); border-radius: 28px 7px 7px 28px; background: linear-gradient(90deg, rgba(95,67,34,.68), rgba(12,12,16,.8)); box-shadow: inset 0 0 14px rgba(255,204,124,.1), 0 5px 16px #0006; }
+.season-wallet__gem { grid-row: 1 / 3; width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid #ffe1a4; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff2b1, #c7813e 42%, #362322 72%); color: #241b19; font-size: 20px; text-shadow: 0 1px #ffe7a3; box-shadow: 0 0 15px #ffcf7a62; }
+.season-wallet__amount { padding-left: 8px; color: #fff; font-size: 17px; font-weight: 700; line-height: 1; }
+.season-wallet__label { padding-left: 8px; color: #d0b68b; font: 8px 'Share Tech Mono', monospace; letter-spacing: .15em; }
+.season-tabs { height: 46px; display: grid; grid-template-columns: 1fr 1fr; margin: 0 auto; width: min(82%, 1210px); border-bottom: 1px solid rgba(239,190,116,.4); background: rgba(29,24,22,.75); box-shadow: 0 5px 24px #0005; }
+.season-tabs button { position: relative; border: 0; border-right: 1px solid rgba(238,204,153,.24); background: rgba(28,24,24,.62); color: rgba(255,255,255,.66); font-size: clamp(13px, 1.2vw, 18px); font-weight: 700; letter-spacing: .08em; cursor: pointer; transition: background .2s, color .2s; }
+.season-tabs button:last-child { border-right: 0; }
+.season-tabs button:hover { color: white; background: rgba(245,191,117,.12); }
+.season-tabs button.is-active { color: #fffaf0; text-shadow: 0 0 14px #ffe4b6a3; background: linear-gradient(180deg, rgba(249,194,116,.14), rgba(81,52,27,.2)); }
+.season-tabs button.is-active::after { content: ''; position: absolute; height: 2px; left: 6%; right: 6%; bottom: -1px; background: linear-gradient(90deg, transparent, var(--sp-gold-bright), transparent); box-shadow: 0 0 10px #f3c77a; }
+.season-content { height: calc(100% - 141px); min-height: 0; display: grid; grid-template-columns: clamp(205px, 20vw, 325px) minmax(0, 1fr); gap: clamp(12px, 1.8vw, 28px); padding: clamp(12px, 1.5vh, 19px) clamp(14px, 2.4vw, 42px) 14px; }
+.season-hero { position: relative; align-self: stretch; min-height: 0; overflow: hidden; border: 1px solid rgba(238,197,130,.55); border-radius: 4px 38% 4px 4px; background: linear-gradient(150deg, #28202a, #111522); box-shadow: 0 15px 55px #0008, inset 0 0 25px #f0c47b12; animation: season-rise .55s .05s both; }
+.season-hero img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; filter: saturate(.76) sepia(.15) contrast(1.05); transform: scale(1.035); animation: season-hero-breathe 14s ease-in-out infinite alternate; }
+.season-hero__veil { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7,9,15,.03) 20%, rgba(10,12,19,.13) 47%, rgba(8,9,13,.96) 94%), linear-gradient(90deg, transparent 50%, rgba(5,7,12,.35)); }
+.season-hero__copy { position: absolute; left: 15px; right: 12px; bottom: 26px; text-shadow: 0 2px 11px #000; }
+.season-hero__copy span, .season-hero__seal { color: #f2d49d; font: 9px 'Share Tech Mono', monospace; letter-spacing: .18em; }
+.season-hero__copy h2 { margin: 4px 0 0; color: #fff9ec; font-size: clamp(19px, 1.8vw, 30px); line-height: 1.02; font-weight: 700; }
+.season-hero__copy p { margin: 4px 0 0; color: #ded0b7; font-size: 12px; letter-spacing: .035em; }
+.season-hero__seal { position: absolute; top: 13px; left: 12px; display: flex; gap: 6px; align-items: center; padding: 6px 9px; border: 1px solid #eed4a66b; background: #100e12a6; backdrop-filter: blur(7px); border-radius: 2px; }
+.season-hero__seal svg { color: var(--sp-gold-bright); }
+.season-main-column { display: flex; min-height: 0; flex-direction: column; gap: clamp(10px, 1.4vh, 17px); }
+.season-overview { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(250px, .92fr); gap: 14px; min-height: 112px; }
+.season-pass-card, .season-progress-card { position: relative; display: flex; align-items: center; min-width: 0; padding: 14px 18px; overflow: hidden; border: 1px solid rgba(219,177,113,.41); background: linear-gradient(115deg, rgba(17,14,16,.91), rgba(13,14,21,.88)); box-shadow: inset 0 0 22px rgba(236,195,127,.05), 0 8px 20px #0004; }
+.season-pass-card::before, .season-progress-card::before { content: ''; position: absolute; width: 130px; height: 130px; right: 10%; top: -90px; border-radius: 50%; border: 1px solid #f1cf8c31; box-shadow: 0 0 0 9px #deb8700b, 0 0 0 20px #deb87009; }
+.season-card-emblem { position: relative; flex: 0 0 62px; width: 62px; height: 70px; display: grid; place-items: center; margin-right: 14px; color: #f7d38a; background: linear-gradient(145deg, #38251c, #12131a 58%, #75502a); border: 1px solid #d8ad6a; clip-path: polygon(50% 0, 92% 18%, 84% 76%, 50% 100%, 16% 76%, 8% 18%); filter: drop-shadow(0 0 10px #e5ad5a4a); }
+.season-pass-card__text { display: flex; min-width: 0; flex-direction: column; gap: 3px; }
+.season-pass-card__text span, .season-progress-card__top > span:first-child { color: #d2b787; font: 9px 'Share Tech Mono', monospace; letter-spacing: .18em; }
+.season-pass-card__text strong { font-size: clamp(19px, 1.55vw, 25px); line-height: 1; color: #fff7ea; }
+.season-pass-card__text small { color: #a99b88; font: 8px 'Share Tech Mono', monospace; letter-spacing: .06em; }
+.season-premium-button { flex: 0 0 auto; margin-left: auto; display: inline-flex; gap: 6px; align-items: center; justify-content: center; padding: 10px 12px; border: 1px solid #ffe0a1; border-radius: 2px; background: linear-gradient(130deg,#ffe19d,#bd8042 62%,#81522e); color: #241b17!important; font-size: 10px!important; font-weight: 900; letter-spacing: .08em; cursor: pointer; box-shadow: 0 0 16px #dda94a30, inset 0 1px #fff7d8; transition: transform .2s, filter .2s; }
+.season-premium-button:hover { transform: translateY(-2px); filter: brightness(1.12); }
+.season-premium-button svg { width: 15px; height: 15px; }
+.season-premium-button b { font-size: 13px; }
+.season-premium-button span { font-size: 13px; }
+.season-progress-card { display: block; padding: 13px 17px; }
+.season-progress-card__top { display: flex; justify-content: space-between; align-items: center; }
+.season-tier { color: #f9f1e5; font-size: 11px; letter-spacing: .08em; }
+.season-tier b { margin-left: 6px; color: #f5d08d; font-size: 24px; }
+.season-tier i { color: #b3a99a; font-style: normal; }
+.season-progress-card__xp { margin-top: 0; color: #eee8de; text-align: right; font-size: 12px; font-weight: 600; }
+.season-meter { height: 9px; margin-top: 7px; overflow: hidden; border: 1px solid #e7d9c241; background: rgba(213,211,210,.26); }
+.season-meter div { height: 100%; background: linear-gradient(90deg,#4f95e2,#83c9ff); box-shadow: 0 0 12px #77c9ff; transition: width .55s cubic-bezier(.2,.8,.2,1); }
+.season-progress-card small { display: block; margin-top: 5px; color: #c1b49f; font: 8px 'Share Tech Mono', monospace; letter-spacing: .06em; }
+.season-track-panel { position: relative; display: flex; min-height: 0; flex: 1; flex-direction: column; padding: 12px 14px 8px; border: 1px solid rgba(226,185,119,.51); background: linear-gradient(135deg, rgba(12,12,17,.91), rgba(8,12,18,.89)); box-shadow: 0 10px 25px #0006, inset 0 0 26px #72b7e108; }
+.season-track-panel::before { content: ''; position: absolute; top: -1px; left: 7%; right: 7%; height: 2px; background: linear-gradient(90deg, transparent, #ffe2a1, transparent); box-shadow: 0 0 10px #f5cc80; }
+.season-track-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.season-track-heading > div:first-child { display: flex; align-items: baseline; gap: 11px; }
+.season-track-heading span { color: #dfbd7f; font: 9px 'Share Tech Mono', monospace; letter-spacing: .18em; }
+.season-track-heading strong { font-size: 17px; color: #f8f3e9; font-weight: 600; }
+.season-track-controls { display: flex; gap: 5px; }
+.season-track-controls button { width: 29px; height: 27px; display: grid; place-items: center; border: 1px solid #dec18d74; background: #242026; color: #f8dcae; cursor: pointer; transition: background .2s; }
+.season-track-controls button:hover { background: #6b4d30; }
+.season-track-controls svg { width: 16px; height: 16px; }
+.season-track-legend { display: flex; align-items: center; gap: 15px; padding: 5px 1px 7px; color: #bdb5ab; font: 8px 'Share Tech Mono', monospace; letter-spacing: .07em; }
+.season-track-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.season-track-legend i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+.season-track-legend .free-dot { background: #87dce2; box-shadow: 0 0 7px #74edee; }
+.season-track-legend .premium-dot { background: #efbd72; box-shadow: 0 0 7px #efbd72; }
+.season-track-legend__coins { margin-left: auto; color: #e4c88e; }
+.season-reward-track { display: flex; min-height: 0; flex: 1; gap: 11px; overflow-x: auto; overflow-y: hidden; padding: 11px 4px 7px; scroll-snap-type: x mandatory; scrollbar-color: #98784c66 #141419; scrollbar-width: thin; }
+.season-tier-card { position: relative; flex: 0 0 clamp(137px, 13vw, 180px); min-width: 0; display: grid; grid-template-rows: 13px minmax(112px, 1fr) minmax(112px, 1fr); gap: 7px; padding: 20px 8px 8px; border: 1px solid rgba(186,162,126,.34); background: linear-gradient(160deg, rgba(55,42,30,.4), rgba(16,17,24,.91) 52%); scroll-snap-align: start; transition: border-color .2s, transform .2s, box-shadow .2s; cursor: pointer; animation: season-rise .45s both; }
+.season-tier-card:nth-child(2) { animation-delay: .04s; }.season-tier-card:nth-child(3) { animation-delay: .08s; }.season-tier-card:nth-child(4) { animation-delay: .12s; }.season-tier-card:nth-child(5) { animation-delay: .16s; }.season-tier-card:nth-child(6) { animation-delay: .2s; }
+.season-tier-card:hover { transform: translateY(-3px); border-color: #e5c387; }
+.season-tier-card.is-selected { border-color: #ffe0a1; box-shadow: 0 0 0 1px #edc37e49, 0 0 18px #d5a75d27, inset 0 0 17px #ffdfa410; }
+.season-tier-card.is-unlocked::before { content: ''; position: absolute; z-index: 0; inset: 0; pointer-events: none; background: linear-gradient(135deg, #e9bd760d, transparent 38%); }
+.season-tier-card__level { position: absolute; z-index: 1; top: -9px; left: calc(50% - 17px); width: 34px; height: 34px; padding: 0; border: 1px solid #e9ca93; transform: rotate(45deg); background: #101116; color: #fff2d6!important; box-shadow: 0 0 0 3px #090b10, 0 0 11px #f2c57a3b; cursor: pointer; }
+.season-tier-card__level span { display: block; transform: rotate(-45deg); font: 12px 'Share Tech Mono', monospace; }
+.season-tier-card__xp { align-self: center; text-align: center; color: #c9b897; font: 8px 'Share Tech Mono', monospace; }
+.season-reward-tile { position: relative; z-index: 1; min-height: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 5px 4px; border: 1px solid rgba(115,202,205,.44); background: linear-gradient(145deg, rgba(23,49,53,.7), rgba(9,19,26,.91)); box-shadow: inset 0 0 13px rgba(100,223,224,.08); }
+.season-reward-tile.is-premium { border-color: rgba(216,167,91,.52); background: linear-gradient(145deg,rgba(61,43,25,.74),rgba(17,16,19,.94)); box-shadow: inset 0 0 14px rgba(223,173,92,.09); }
+.season-reward-tile__track { align-self: stretch; color: #8edce0; text-align: left; font: 7px 'Share Tech Mono', monospace; letter-spacing: .12em; }
+.is-premium .season-reward-tile__track { color: #e2bc79; }
+.season-reward-tile__art { width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid #7ce0e34d; background: radial-gradient(circle, #32858b44, #08141a 70%); color: #86eff1; font-size: 25px; text-shadow: 0 0 13px currentColor; clip-path: polygon(50% 0,90% 22%,90% 78%,50% 100%,10% 78%,10% 22%); }
+.season-reward-tile__art.art-coin { color: #ffe69b; border-color: #d9a7499c; background: radial-gradient(circle,#c3893872,#251b11 70%); }
+.season-reward-tile__art.art-crystal { color: #9ad9ff; border-color: #68a9ec9c; background: radial-gradient(circle,#2e78ba78,#111929 70%); }
+.season-reward-tile__art.art-xp { color: #ff9f70; border-color: #d8754e9c; background: radial-gradient(circle,#bd563972,#271311 70%); }
+.season-reward-tile__art.art-legendary { color: #ffdc87; border-color: #ffce749c; background: radial-gradient(circle,#c0953b8c,#29190d 70%); }
+.season-reward-tile strong { min-height: 18px; max-width: 100%; color: #f6eee0; font-size: 10px; text-align: center; line-height: 1.06; }
+.season-claim { width: 100%; min-height: 22px; display: flex; align-items: center; justify-content: center; gap: 4px; border: 1px solid #6cbfc673; background: linear-gradient(120deg,#bce9e7,#69bdc1); color: #112225!important; font-size: 8px!important; font-weight: 900!important; letter-spacing: .07em; cursor: pointer; transition: filter .18s, transform .18s; }
+.season-claim:hover:not(:disabled) { filter: brightness(1.12); transform: translateY(-1px); }
+.season-claim:disabled { cursor: default; }
+.season-claim:disabled:not(.is-claimed) { border-color: #796e5e6b; background: #242329; color: #a39a8e!important; }
+.season-claim.is-claimed { background: #173c30; border-color: #77c89570; color: #9ce4b4!important; }
+.is-premium .season-claim:not(:disabled) { border-color: #f0d39c; background: linear-gradient(120deg,#ffe8b0,#d9a75d); color: #2a1a0d!important; }
+.season-selected-line { min-height: 28px; display: flex; align-items: center; gap: 8px; margin-top: 3px; padding: 4px 8px; border-top: 1px solid #d3b37a2c; color: #c8b68f; font: 9px 'Share Tech Mono', monospace; }
+.season-selected-line svg { color: #f3cf87; }
+.season-selected-line b { color: #f1e9dc; font-family: 'Rajdhani', sans-serif; font-size: 11px; }
+.season-selected-line i { color: #e3bc7b; font-style: normal; }
+.season-feedback { position: absolute; z-index: 4; left: 50%; bottom: 35px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; max-width: min(90%, 600px); padding: 8px 14px; border: 1px solid #edc67b; background: #17130fea; color: #fff0c7; font-size: 12px; box-shadow: 0 5px 24px #000b; animation: season-rise .2s ease-out; }
+.season-feedback button { display: grid; place-items: center; border: 0; background: transparent; color: #e9cc98; cursor: pointer; }
+.season-track-footer { display: flex; justify-content: space-between; gap: 8px; align-items: center; min-height: 24px; color: #bfb09a; font: 8px 'Share Tech Mono', monospace; letter-spacing: .04em; }
+.season-track-footer span:first-child { display: flex; align-items: center; gap: 5px; }
+.season-track-footer svg { color: #e3bd82; }
+.season-track-footer b { color: #f4d68e; }
+
+.season-goals-view { position: relative; height: calc(100% - 141px); min-height: 0; overflow-y: auto; padding: clamp(20px, 4vh, 48px) clamp(18px, 8vw, 130px); background: linear-gradient(120deg,rgba(8,9,14,.45),rgba(8,9,14,.25)); }
+.season-goals-intro { display: flex; align-items: center; justify-content: space-between; max-width: 1110px; margin: 0 auto 22px; padding: 0 4px 16px; border-bottom: 1px solid #e9c88b44; }
+.season-goals-intro span { color: #e9c486; font: 10px 'Share Tech Mono',monospace; letter-spacing: .2em; }
+.season-goals-intro h2 { margin: 5px 0 1px; color: #fff5e4; font-size: clamp(27px,3vw,42px); font-weight: 600; }
+.season-goals-intro p { margin: 0; color: #ded3c1; font-size: 15px; }
+.season-goals-medal { width: 76px; height: 80px; display: grid; justify-items: center; align-content: center; gap: 5px; border: 1px solid #f0d09173; background: linear-gradient(145deg,#5640229c,#11121b); color: #f3d28b; clip-path: polygon(50% 0,100% 17%,87% 76%,50% 100%,13% 76%,0 17%); }
+.season-goals-medal span { font: 7px 'Share Tech Mono',monospace; }
+.season-goal-grid { max-width: 1110px; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 15px; margin: 0 auto; }
+.season-goal-card { --goal-tone: #8fe5e5; position: relative; min-height: 300px; padding: 19px; border: 1px solid color-mix(in srgb,var(--goal-tone),transparent 55%); background: linear-gradient(145deg,rgba(13,17,24,.95),rgba(11,12,17,.83)); box-shadow: 0 12px 35px #0006,inset 0 0 22px color-mix(in srgb,var(--goal-tone),transparent 94%); animation: season-rise .45s both; }
+.season-goal-card:nth-child(2) { animation-delay: .08s; }.season-goal-card:nth-child(3) { animation-delay: .16s; }
+.season-goal-card.tone-gold { --goal-tone: #f4c979; }.season-goal-card.tone-violet { --goal-tone: #cea6ff; }
+.season-goal-card__icon { width: 51px; height: 51px; display: grid; place-items: center; margin-bottom: 17px; border: 1px solid color-mix(in srgb,var(--goal-tone),transparent 28%); background: color-mix(in srgb,var(--goal-tone),transparent 91%); color: var(--goal-tone); font-size: 32px; text-shadow: 0 0 13px var(--goal-tone); }
+.season-goal-card__kicker { position: absolute; top: 19px; right: 16px; color: var(--goal-tone); font: 8px 'Share Tech Mono',monospace; letter-spacing: .14em; }
+.season-goal-card h3 { margin: 0; color: #fff7eb; font-size: 21px; }
+.season-goal-card p { min-height: 35px; margin: 3px 0 18px; color: #bfb5a8; font-size: 13px; }
+.season-goal-card__progress > div { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; color: #e6dbcc; font-size: 12px; }
+.season-goal-card__progress b { color: var(--goal-tone); }
+.season-goal-card__progress i { height: 7px; display: block; margin-top: 6px; overflow: hidden; border: 1px solid #ffffff21; background: #05080e; }
+.season-goal-card__progress em { height: 100%; display: block; background: var(--goal-tone); box-shadow: 0 0 10px var(--goal-tone); transition: width .5s; }
+.season-goal-card__reward { display: flex; align-items: center; gap: 8px; margin: 15px 0; color: #cdbd9f; font: 9px 'Share Tech Mono',monospace; letter-spacing: .08em; }
+.season-goal-card__reward svg { color: var(--goal-tone); }
+.season-goal-card__reward strong { margin-left: auto; color: var(--goal-tone); }
+.season-goal-card__button { width: 100%; min-height: 35px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid color-mix(in srgb,var(--goal-tone),transparent 30%); background: color-mix(in srgb,var(--goal-tone),transparent 89%); color: var(--goal-tone)!important; font-size: 11px!important; font-weight: 800!important; letter-spacing: .12em; cursor: pointer; transition: background .2s, color .2s; }
+.season-goal-card__button:hover { background: var(--goal-tone); color: #111!important; }
+.season-goals-note { max-width: 1110px; display: flex; align-items: center; gap: 10px; margin: 17px auto 0; padding: 12px 14px; border: 1px solid #e0bd8036; background: #131318c9; color: #d5c7b1; font-size: 12px; }
+.season-goals-note svg { flex: 0 0 auto; color: #e9c486; }
+.season-help-scrim { position: absolute; z-index: 10; inset: 0; display: grid; place-items: center; padding: 18px; background: #03050bd9; backdrop-filter: blur(7px); animation: season-fade .2s; }
+.season-help-dialog { position: relative; width: min(100%,440px); padding: 29px; border: 1px solid #eac981; background: linear-gradient(145deg,#1b1b22,#101219); box-shadow: 0 15px 80px #000,0 0 30px #deb15a25; animation: season-rise .22s; }
+.season-help-close { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid #d9c4974c; background: #11131a; color: #f5d897; cursor: pointer; }
+.season-help-icon { width: 44px; height: 44px; display: grid; place-items: center; margin-bottom: 15px; border: 1px solid #eac981; color: #f5d897; }
+.season-help-dialog > span { color: #d8b974; font: 9px 'Share Tech Mono',monospace; letter-spacing: .2em; }
+.season-help-dialog h2 { margin: 5px 0 10px; color: #fff4df; font-size: 25px; }
+.season-help-dialog p { color: #d4c8b5; font-size: 14px; line-height: 1.55; }
+.season-help-ok { width: 100%; min-height: 38px; margin-top: 7px; border: 1px solid #f3d89f; background: linear-gradient(110deg,#ffe4a5,#b77c42); color: #20170f!important; font-weight: 900!important; letter-spacing: .15em; cursor: pointer; }
+
+@keyframes season-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes season-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes season-background-arrive { from { transform: scale(1.035); filter: brightness(.65); } to { transform: scale(1); filter: brightness(1); } }
+@keyframes season-hero-breathe { from { transform: scale(1.035) translateY(0); } to { transform: scale(1.09) translateY(-1%); } }
+@media (max-width: 1050px) {
+  .season-header { grid-template-columns: 1fr 1.5fr 1fr; height: 82px; padding: 0 15px; }
+  .season-round-button { width: 43px; height: 43px; }.season-header__utility { gap: 8px; }
+  .season-content { height: calc(100% - 128px); grid-template-columns: 185px minmax(0,1fr); padding: 11px; gap: 11px; }
+  .season-goals-view { height: calc(100% - 128px); padding: 22px; }
+  .season-overview { grid-template-columns: 1fr; gap: 8px; }.season-pass-card,.season-progress-card { min-height: 92px; padding: 10px 13px; }
+  .season-card-emblem { width: 48px; height: 54px; flex-basis: 48px; }.season-track-heading strong { font-size: 15px; }
+  .season-tier-card { flex-basis: 145px; }
+}
+@media (max-width: 700px) {
+  .season-header { height: 75px; grid-template-columns: auto 1fr auto; padding: 0 9px; }
+  .season-header__utility { gap: 5px; }.season-round-button { width: 35px; height: 35px; }.season-round-button svg { width: 17px; height: 17px; }
+  .season-title-lockup { padding: 4px; }.season-title-lockup h1 { font-size: 17px; }.season-title-lockup__eyebrow { font-size: 6px; }.season-title-lockup__sub { font-size: 6px; }
+  .season-wallet { min-width: 0; grid-template-columns: 30px 1fr; grid-template-rows: 18px 9px; padding: 4px 8px 4px 4px; }
+  .season-wallet__gem { width: 27px; height: 27px; font-size: 14px; }.season-wallet__amount { font-size: 12px; }.season-wallet__label { font-size: 6px; padding-left: 5px; }
+  .season-tabs { width: 100%; height: 40px; }.season-tabs button { font-size: 11px; }
+  .season-content { height: calc(100% - 115px); grid-template-columns: 1fr; grid-template-rows: minmax(120px, 25%) minmax(0,1fr); gap: 8px; padding: 8px; }
+  .season-hero { border-radius: 4px 4px 18px 4px; }.season-hero img { object-position: 50% 24%; }.season-hero__copy { bottom: 10px; left: 12px; }.season-hero__copy h2 { font-size: 20px; }.season-hero__copy p { font-size: 10px; }.season-hero__seal { top: 8px; left: 8px; font-size: 7px; padding: 4px 6px; }
+  .season-main-column { gap: 7px; }.season-overview { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 7px; min-height: 74px; }.season-pass-card,.season-progress-card { min-height: 74px; padding: 7px; }.season-card-emblem { flex-basis: 35px; width: 35px; height: 42px; margin-right: 6px; }.season-card-emblem svg { width: 19px; }.season-pass-card__text span,.season-progress-card__top > span:first-child { font-size: 7px; }.season-pass-card__text strong { font-size: 13px; }.season-pass-card__text small { font-size: 6px; }.season-premium-button { position: absolute; right: 5px; bottom: 4px; padding: 4px 6px; font-size: 7px!important; }.season-progress-card__top { align-items: flex-start; flex-direction: column; }.season-tier b { margin-left: 3px; font-size: 15px; }.season-tier { font-size: 9px; }.season-progress-card__xp { font-size: 8px; }.season-meter { height: 6px; margin-top: 3px; }.season-progress-card small { font-size: 6px; }
+  .season-track-panel { padding: 8px 7px 4px; }.season-track-heading > div:first-child { display: block; }.season-track-heading strong { display: block; font-size: 13px; }.season-track-legend { gap: 7px; font-size: 6px; }.season-track-controls button { width: 25px; height: 24px; }.season-reward-track { gap: 8px; padding-top: 12px; }.season-tier-card { flex-basis: 128px; grid-template-rows: 11px minmax(100px,1fr) minmax(100px,1fr); gap: 5px; padding: 17px 6px 6px; }.season-reward-tile { min-height: 100px; padding: 4px 3px; gap: 2px; }.season-reward-tile__art { width: 34px; height: 34px; font-size: 19px; }.season-reward-tile strong { min-height: 17px; font-size: 9px; }.season-claim { min-height: 19px; font-size: 7px!important; }.season-selected-line { min-height: 23px; gap: 4px; font-size: 7px; }.season-selected-line b { font-size: 8px; }.season-track-footer { font-size: 6px; min-height: 20px; }
+  .season-goals-view { height: calc(100% - 115px); padding: 16px 12px; }.season-goals-intro { margin-bottom: 13px; }.season-goals-intro h2 { font-size: 26px; }.season-goals-intro p { max-width: 270px; font-size: 12px; }.season-goals-medal { width: 54px; height: 60px; }.season-goals-medal svg { width: 23px; }.season-goal-grid { grid-template-columns: 1fr; gap: 9px; }.season-goal-card { min-height: 0; padding: 12px; display: grid; grid-template-columns: 43px 1fr; column-gap: 10px; }.season-goal-card__icon { width: 40px; height: 40px; grid-row: span 3; margin: 0; font-size: 24px; }.season-goal-card__kicker { top: 12px; right: 12px; font-size: 6px; }.season-goal-card h3 { font-size: 16px; }.season-goal-card p { min-height: 0; margin: 0 0 8px; font-size: 11px; }.season-goal-card__progress,.season-goal-card__reward,.season-goal-card__button { grid-column: 1 / -1; }.season-goal-card__reward { margin: 8px 0; }.season-goals-note { font-size: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .season-pass *, .season-pass *::before, .season-pass *::after { animation-duration: .01ms!important; animation-iteration-count: 1!important; scroll-behavior: auto!important; transition-duration: .01ms!important; } }
