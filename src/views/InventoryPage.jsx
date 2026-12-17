@@ -7,6 +7,7 @@ import { useGame } from '../context/GameContext';
 import { ITEM_DATABASE } from '../data/itemDatabase';
 import { navigationManager } from '../services/navigationManager';
 import { CharacterViewer3D } from '../components/CharacterViewer3D';
+import { InventoryItemArtwork } from '../components/inventory/InventoryItemArtwork';
 import './InventoryPage.css';
 
 const INVENTORY_FILTERS = [
@@ -259,7 +260,7 @@ export const InventoryPage = () => {
                       aria-pressed={selected}
                     >
                       <span className="inventory-item-quantity">{owned ? 'OWNED' : 'LOCKED'}</span>
-                      <span className="inventory-item-icon" aria-hidden="true">{item.icon || '✧'}</span>
+                      <InventoryItemArtwork item={item} />
                       <span className="inventory-item-name">{item.name}</span>
                       <span className="inventory-item-rarity">{item.rarity || 'COMMON'}</span>
                       {equipped && <span className="inventory-equipped-ribbon"><Check size={11} /> EQUIPPED</span>}

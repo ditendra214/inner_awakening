@@ -211,7 +211,7 @@
   justify-content: center;
   gap: 4px;
   min-width: 0;
-  min-height: 116px;
+  min-height: 146px;
   padding: 12px 7px 8px;
   overflow: hidden;
   border: 1px solid rgba(86, 173, 193, 0.45);
@@ -232,9 +232,13 @@
 .inventory-item-card.rarity-mythic { border-color: rgba(255, 197, 79, 0.62); }
 .inventory-item-card.rarity-rare { border-color: rgba(74, 220, 246, 0.56); }
 .inventory-item-card.locked { filter: saturate(0.55); }
-.inventory-item-quantity { position: absolute; top: 6px; left: 7px; color: #89a7b6; font: 700 7px "Orbitron", sans-serif; letter-spacing: 0.07em; }
-.inventory-item-icon { display: grid; place-items: center; width: 46px; height: 46px; margin-top: 2px; border: 1px solid rgba(65, 208, 231, 0.31); background: radial-gradient(circle, rgba(24, 114, 142, 0.32), rgba(3, 19, 32, 0.75)); filter: drop-shadow(0 0 7px rgba(59, 222, 242, 0.32)); font-size: 27px; transition: transform 180ms ease, filter 180ms ease; }
-.inventory-item-card:hover .inventory-item-icon { transform: scale(1.08); filter: drop-shadow(0 0 11px rgba(84, 239, 255, 0.7)); }
+.inventory-item-quantity { position: absolute; z-index: 2; top: 6px; left: 7px; padding: 2px 4px; color: #d7f5fb; border: 1px solid rgba(161, 228, 238, 0.2); background: rgba(2, 11, 19, 0.72); font: 700 6px "Orbitron", sans-serif; letter-spacing: 0.07em; }
+.inventory-item-art { position: relative; display: block; flex: 0 0 auto; width: 100%; height: 72px; overflow: hidden; border: 1px solid rgba(86, 210, 229, 0.43); background: #061423; box-shadow: inset 0 0 16px rgba(1, 8, 16, 0.64); transition: transform 180ms ease, filter 180ms ease, border-color 180ms ease; }
+.inventory-item-art svg { display: block; width: 100%; height: 100%; }
+.inventory-item-art .item-art-detail { fill: none; stroke: #effcff; stroke-width: 1.35; stroke-linecap: round; stroke-linejoin: round; stroke-opacity: .82; }
+.inventory-item-art-stat { position: absolute; top: 4px; right: 5px; padding: 2px 4px; color: #edffff; border: 1px solid rgba(195, 246, 251, 0.35); background: rgba(2, 11, 19, 0.68); font: 800 7px "Orbitron", sans-serif; text-shadow: 0 0 7px rgba(69, 228, 246, 0.75); }
+.inventory-item-art-glyph { position: absolute; right: 5px; bottom: 4px; display: grid; place-items: center; width: 19px; height: 19px; border: 1px solid rgba(226, 244, 255, 0.38); background: rgba(1, 9, 17, 0.62); font-size: 12px; filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.7)); }
+.inventory-item-card:hover .inventory-item-art { transform: scale(1.025); filter: brightness(1.15); border-color: #94f7ff; }
 .inventory-item-name { display: -webkit-box; width: 100%; min-height: 25px; overflow: hidden; color: #e2f3f7; font-size: 10px; font-weight: 800; line-height: 1.15; text-overflow: ellipsis; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .inventory-item-rarity { color: #61d7e7; font: 700 7px "Orbitron", sans-serif; letter-spacing: 0.11em; }
 .rarity-epic .inventory-item-rarity { color: #d9a3ff; }
@@ -331,7 +335,7 @@
   .inventory-slots-panel { min-height: 0; }
   .inventory-slot-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .inventory-item-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-  .inventory-item-card { min-height: 104px; }
+  .inventory-item-card { min-height: 138px; }
   .inventory-item-name { font-size: 9px; }
   .inventory-vault-header { padding: 11px 10px 8px; }
   .inventory-vault-header h2 { font-size: 14px; }
