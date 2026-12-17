@@ -16,6 +16,7 @@ import { ProfileView } from './views/ProfileView';
 import { PlayView } from './views/PlayView';
 import { WorldView } from './views/WorldView';
 import { NotificationsView } from './views/NotificationsView';
+import { WorkoutLivePage } from './views/WorkoutLivePage';
 import { NotificationModal } from './components/NotificationModal';
 import { OnboardingModal } from './components/OnboardingModal';
 
@@ -60,6 +61,10 @@ const GameClientViewport = () => {
       <main className="w-full h-full flex-1 relative overflow-hidden">
         {currentPage === 'lobby' && (
           <GameLobbyView />
+        )}
+
+        {currentPage === 'workout-live' && (
+          <WorkoutLivePage />
         )}
 
         {currentPage === 'rank' && (

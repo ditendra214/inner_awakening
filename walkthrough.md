@@ -75,3 +75,18 @@ We have built a commercial-quality modular character customization, equipment, i
   - Command: `npm run build`
   - Output: Exit Code 0, `built in 9.21s`.
   - Modules Transformed: 1611 modules cleanly transformed with zero syntax or typing errors.
+
+## 3. Live Camera Pose Workout
+
+The lobby's **START WORKOUT** action opens `src/views/WorkoutLivePage.jsx`, a camera based pose session styled around the neon pose-match reference. It includes a 2 minute session timer, pose guide and live landmark skeleton, match/hold feedback, score and sequence cards, pause/reset/end controls, and a responsive layout. Pose targets are selected from the sequence cards.
+
+### Run it
+
+1. Install project packages with `npm install`.
+2. Start the site with `npm run dev` and open the local URL shown by Vite (usually `http://localhost:5173`).
+3. In the lobby, choose **START WORKOUT**, then **ENABLE CAMERA**.
+4. Allow camera access in the browser prompt. The workout page does not request microphone access. Camera access requires localhost or HTTPS.
+
+Pose landmarks are processed by the MediaPipe Tasks Vision browser package. Video is not uploaded or saved by this feature. The engine and pose model are loaded from jsDelivr and Google Storage, respectively, and the SDK may send basic usage/performance metrics. Optional pose snapshots are held temporarily in page memory; the user must choose **DOWNLOAD PHOTO** to save one, or **DELETE PHOTO** to discard it. Camera tracks are stopped when the session ends, completes, or the user leaves the workout page.
+
+The match score is a lightweight gameplay pose similarity signal, not medical or exercise-form advice. Camera permission and live tracking need to be checked in a browser with a camera; no camera frames are captured during project build validation.

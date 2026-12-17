@@ -5,7 +5,6 @@ import { navigationManager } from '../services/navigationManager';
 import { sound } from '../services/soundEngine';
 import { CharacterViewer3D } from '../components/CharacterViewer3D';
 import { SettingsModal } from '../components/SettingsModal';
-import { WorkoutModal } from '../components/WorkoutModal';
 import { SciFiIcon } from '../components/icons/GameIcons';
 import './GameLobbyView.css';
 
@@ -89,7 +88,6 @@ export const GameLobbyView = () => {
   const [previewAnim, setPreviewAnim] = useState('Idle');
   const [cinematicCamera, setCinematicCamera] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [workoutOpen, setWorkoutOpen] = useState(false);
   const [hydrationMl, setHydrationMl] = useState(1750);
   const [proteinGrams, setProteinGrams] = useState(110);
 
@@ -735,8 +733,7 @@ export const GameLobbyView = () => {
             className="hud-start-cta"
             onClick={() => {
               sound.playClick();
-              setPreviewAnim('JumpingJack');
-              setWorkoutOpen(true);
+              navigationManager.openPage('workout-live');
             }}
           >
             <span className="hud-cta-runner">
@@ -764,14 +761,6 @@ export const GameLobbyView = () => {
       </main>
 
       <SettingsModal isOpen={settingsOpen} onClose={() => setSettingsOpen(false)} />
-      <WorkoutModal
-        isOpen={workoutOpen}
-        onClose={() => {
-          setWorkoutOpen(false);
-          setPreviewAnim('Idle');
-        }}
-        onRankUpCelebration={() => setPreviewAnim('Victory')}
-      />
     </div>
   );
 };
