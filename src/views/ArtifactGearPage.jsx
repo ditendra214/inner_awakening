@@ -1,301 +1,271 @@
-import React, { useState } from 'react';
-import { 
-  ArrowLeft, Shield, Zap, Sparkles, Flame, 
-  Dumbbell, Heart, ArrowUpCircle, Check, ChevronRight
-} from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Activity, ArrowLeft, Check, ChevronDown, Coins, Diamond, LockKeyhole, Search, Sparkles, Zap } from 'lucide-react';
 import { useGame } from '../context/GameContext';
+import { INITIAL_ARTIFACT_CORES } from '../data/artifactGearDatabase';
+import { CharacterViewer3D } from '../components/CharacterViewer3D';
+import { InventoryItemArtwork } from '../components/inventory/InventoryItemArtwork';
 import { navigationManager } from '../services/navigationManager';
-import { sound } from '../services/soundEngine';
+import './InventoryPage.css';
 
-export const INITIAL_ARTIFACT_CORES = [
-  {
-    id: 'strength_core',
-    slot: 'strength',
-    name: 'Titanium Strength Core',
-    level: 4,
-    maxLevel: 10,
-    rarity: 'LEGENDARY',
-    icon: '💪',
-    color: '#f59e0b',
-    primaryStat: 'Strength Power',
-    statValue: 48,
-    statBonus: '+48 Raw Muscular Force',
-    description: 'Imbued with dense gravitational mass that exponentially accelerates hypertrophic kinetic output.',
-    isEquipped: true,
-    shardsRequired: 80,
-    coinsRequired: 2500
-  },
-  {
-    id: 'endurance_core',
-    slot: 'endurance',
-    name: 'Perpetual Endurance Core',
-    level: 3,
-    maxLevel: 10,
-    rarity: 'EPIC',
-    icon: '🫀',
-    color: '#06b6d4',
-    primaryStat: 'Aerobic Capacity',
-    statValue: 36,
-    statBonus: '+36 VO2 Max & Fatigue Buffer',
-    description: 'Bioluminescent mitochondrial catalyst expanding respiratory oxygenation under extreme lactate loads.',
-    isEquipped: true,
-    shardsRequired: 60,
-    coinsRequired: 1800
-  },
-  {
-    id: 'speed_core',
-    slot: 'speed',
-    name: 'Velocity Surge Core',
-    level: 2,
-    maxLevel: 10,
-    rarity: 'RARE',
-    icon: '⚡',
-    color: '#3b82f6',
-    primaryStat: 'Kinetic Agility',
-    statValue: 24,
-    statBonus: '+24 Fast-Twitch Muscle Velocity',
-    description: 'High-frequency neuro-muscular conduit shaving milliseconds off eccentric-to-concentric transition speed.',
-    isEquipped: true,
-    shardsRequired: 45,
-    coinsRequired: 1200
-  },
-  {
-    id: 'recovery_core',
-    slot: 'recovery',
-    name: 'Regenerative Cell Core',
-    level: 3,
-    maxLevel: 10,
-    rarity: 'EPIC',
-    icon: '🧬',
-    color: '#10b981',
-    primaryStat: 'Tissue Restoration',
-    statValue: 32,
-    statBonus: '+32 Intra-Session Glycogen Refill',
-    description: 'Synthetic peptide matrix speeding microcellular tendon remodeling between heavy resistance bouts.',
-    isEquipped: true,
-    shardsRequired: 65,
-    coinsRequired: 2000
-  },
-  {
-    id: 'focus_core',
-    slot: 'focus',
-    name: 'Sovereign Focus Core',
-    level: 4,
-    maxLevel: 10,
-    rarity: 'MYTHIC',
-    icon: '🧠',
-    color: '#a855f7',
-    primaryStat: 'Mind-Muscle Synchrony',
-    statValue: 55,
-    statBonus: '+55 Neural Drive & Form Precision',
-    description: 'Supreme neurological catalyst delivering tunnel-vision lock and immaculate rep cadence verification.',
-    isEquipped: true,
-    shardsRequired: 120,
-    coinsRequired: 3500
-  }
+export { INITIAL_ARTIFACT_CORES } from '../data/artifactGearDatabase';
+
+const ARTIFACT_FILTERS = [
+  { id: 'all', label: 'ALL CORES' },
+  { id: 'strength', label: 'STRENGTH' },
+  { id: 'endurance', label: 'ENDURANCE' },
+  { id: 'speed', label: 'SPEED' },
+  { id: 'recovery', label: 'RECOVERY' },
+  { id: 'focus', label: 'FOCUS' }
 ];
 
-export const ArtifactGearPage = () => {
-  const { sound, fitCoins, blueCrystals } = useGame();
-  const [artifacts, setArtifacts] = useState(INITIAL_ARTIFACT_CORES);
-  const [selectedArtifact, setSelectedArtifact] = useState(INITIAL_ARTIFACT_CORES[0]);
+const COIN_FORMAT = (amount) => (amount ?? 0).toLocaleString();
 
-  const handleNavigateUpgrade = (artifact) => {
-    sound.playClick();
-    navigationManager.openPage('upgrade', { artifactId: artifact.id });
+export const ArtifactGearPage = () => {
+  const {
+    sound,
+    fitCoins = 0,
+    blueCrystals = 0,
+    level = 1,
+    attributes = {},
+    purchasedArtifacts = [],
+    buyArtifactGear,
+    reduceMotion = false
+  } = useGame();
+
+  const [activeFilter, setActiveFilter] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedArtifactId, setSelectedArtifactId] = useState(INITIAL_ARTIFACT_CORES[0]?.id ?? '');
+  const [previewModel, setPreviewModel] = useState('michelle');
+  const [toast, setToast] = useState('');
+  const toastTimerRef = useRef(null);
+  const ownedCount = purchasedArtifacts.length;
+
+  useEffect(() => () => window.clearTimeout(toastTimerRef.current), []);
+
+  const filteredArtifacts = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return INITIAL_ARTIFACT_CORES.filter((artifact) => {
+      const matchesSlot = activeFilter === 'all' || artifact.slot === activeFilter;
+      const matchesQuery = !query || `${artifact.name} ${artifact.description} ${artifact.rarity} ${artifact.primaryStat}`.toLowerCase().includes(query);
+      return matchesSlot && matchesQuery;
+    });
+  }, [activeFilter, searchQuery]);
+
+  const selectedArtifact = INITIAL_ARTIFACT_CORES.find((artifact) => artifact.id === selectedArtifactId)
+    || filteredArtifacts[0]
+    || null;
+  const isOwned = (artifact) => purchasedArtifacts.includes(artifact.id);
+
+  const showNotice = (message) => {
+    setToast(message);
+    window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setToast(''), 2600);
   };
 
+  const chooseFilter = (filter) => {
+    sound?.playClick?.();
+    setActiveFilter(filter);
+    const next = INITIAL_ARTIFACT_CORES.find((artifact) => filter === 'all' || artifact.slot === filter);
+    if (next) setSelectedArtifactId(next.id);
+  };
+
+  const buySelected = () => {
+    if (!selectedArtifact) return;
+    const result = buyArtifactGear?.(selectedArtifact.id);
+    showNotice(result?.success ? `${selectedArtifact.name} added to your collection` : result?.reason || 'Could not purchase this core.');
+  };
+
+  const openUpgradeWorkbench = () => {
+    if (!selectedArtifact) return;
+    sound?.playClick?.();
+    navigationManager.openPage('upgrade', { artifactId: selectedArtifact.id });
+  };
+
+  const getArtworkItem = (artifact) => ({
+    ...artifact,
+    itemId: artifact.id,
+    slot: 'artifact',
+    visual: { color: artifact.color, accentColor: artifact.color }
+  });
+
   return (
-    <div className="w-full h-full flex flex-col bg-[#050812] text-slate-100 select-none overflow-hidden animate-fade-in">
-      {/* 1. TOP HEADER WITH DEDICATED BACK BUTTON */}
-      <div className="h-16 px-6 border-b border-amber-500/20 bg-[#070b16]/90 flex items-center justify-between backdrop-blur-md z-20">
-        <div className="flex items-center space-x-4">
-          <button
-            onClick={() => {
-              sound.playClick();
-              navigationManager.goBack();
-            }}
-            className="flex items-center space-x-2 px-3 py-1.5 rounded-xl bg-slate-900/80 hover:bg-amber-500/20 text-slate-300 hover:text-amber-400 border border-slate-700/60 hover:border-amber-400 transition-all group"
-            title="Return to previous screen"
-          >
-            <ArrowLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
-            <span className="font-cyber text-xs font-bold uppercase tracking-wider">BACK</span>
+    <div className={`inventory-screen artifact-gear-screen ${reduceMotion ? 'inventory-reduced-motion' : ''}`}>
+      <img className="inventory-city-bg artifact-city-bg" src="/assets/neon-inventory-city.svg" alt="" aria-hidden="true" />
+      <div className="inventory-vignette artifact-vignette" aria-hidden="true" />
+
+      <header className="inventory-topbar artifact-topbar">
+        <div className="inventory-brand-group">
+          <button type="button" className="inventory-back-button" onClick={() => { sound?.playClick?.(); navigationManager.goBack(); }} aria-label="Return to lobby" title="Return to lobby">
+            <ArrowLeft size={19} />
           </button>
-
-          <div className="h-5 w-[1px] bg-slate-700/60" />
-
-          <div className="flex items-center space-x-2.5">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center text-white font-black text-sm shadow-[0_0_12px_rgba(168,85,247,0.5)]">
-              🔮
-            </div>
-            <div>
-              <h1 className="font-cyber font-black text-sm md:text-base tracking-wider text-white uppercase gold-glow-text">
-                ARTIFACT GEAR
-              </h1>
-              <p className="text-[10px] text-slate-400 font-mono">
-                Fitness Bio-Enhancement Cores & Capacity Amplifiers
-              </p>
-            </div>
+          <div className="inventory-brand-mark artifact-brand-mark" aria-hidden="true">IA</div>
+          <div className="inventory-brand-copy">
+            <span className="inventory-eyebrow">NEO-ARCADIA // CORE EXCHANGE</span>
+            <h1>ARTIFACT GEAR</h1>
           </div>
         </div>
-
-        {/* Currency summary */}
-        <div className="flex items-center space-x-3">
-          <div className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-amber-950/40 border border-amber-500/30 text-amber-300 font-mono text-xs font-bold">
-            <span>🪙</span>
-            <span>{(fitCoins || 3450).toLocaleString()}</span>
-          </div>
-          <div className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-cyan-950/40 border border-cyan-500/30 text-cyan-300 font-mono text-xs font-bold">
-            <span>💎</span>
-            <span>{(blueCrystals || 420).toLocaleString()}</span>
-          </div>
+        <div className="inventory-topbar-meta artifact-topbar-meta">
+          <span className="inventory-level-chip"><Sparkles size={14} /> LEVEL {level}</span>
+          <span className="inventory-credits-chip"><Coins size={17} /> {COIN_FORMAT(fitCoins)} <small>FITCOINS</small></span>
+          <span className="inventory-level-chip artifact-crystals-chip"><Diamond size={15} /> {COIN_FORMAT(blueCrystals)} <small>CRYSTALS</small></span>
+          <label className="inventory-search">
+            <Search size={17} aria-hidden="true" />
+            <input value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Search core exchange..." aria-label="Search artifact gear" />
+            {searchQuery && <button type="button" aria-label="Clear search" onClick={() => setSearchQuery('')}>×</button>}
+          </label>
         </div>
-      </div>
+      </header>
 
-      {/* 2. MAIN CONTENT BODY */}
-      <div className="flex-1 grid grid-cols-12 gap-0 overflow-hidden">
-        {/* LEFT COLUMN: 5 ARTIFACT CORES GRID */}
-        <div className="col-span-12 md:col-span-7 lg:col-span-8 p-6 overflow-y-auto space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {artifacts.map(art => {
-              const isSelected = selectedArtifact.id === art.id;
+      <main className="inventory-layout artifact-layout">
+        <aside className="inventory-player-column">
+          <section className="inventory-glass-panel inventory-stats-panel">
+            <div className="inventory-panel-heading">
+              <span className="inventory-heading-icon artifact-heading-icon"><Activity size={16} /></span>
+              <div><small>ATHLETE PROFILE</small><h2>FIELD STATUS</h2></div>
+              <span className="inventory-live-dot">LIVE</span>
+            </div>
+            <div className="inventory-level-row"><span>LEVEL</span><b>{String(level).padStart(2, '0')}</b><i>ACTIVE</i></div>
+            <div className="inventory-health-row"><span><Zap size={14} /> ENERGY</span><b>{attributes.energy ?? 100} / 100</b></div>
+            <div className="inventory-health-track artifact-health-track"><i /></div>
+            <div className="inventory-stat-grid">
+              <div><small>STRENGTH</small><b>{attributes.strength ?? 10}</b></div>
+              <div><small>STAMINA</small><b>{attributes.stamina ?? 10}</b></div>
+              <div><small>ENERGY</small><b>{attributes.energy ?? 100}</b></div>
+              <div><small>FLEXIBILITY</small><b>{attributes.flexibility ?? 10}</b></div>
+            </div>
+          </section>
 
-              return (
-                <div
-                  key={art.id}
-                  onClick={() => {
-                    sound.playClick();
-                    setSelectedArtifact(art);
-                  }}
-                  className={`p-4 rounded-2xl border cursor-pointer transition-all flex flex-col justify-between relative ${
-                    isSelected
-                      ? 'bg-[#151326] border-purple-400 shadow-[0_0_20px_rgba(168,85,247,0.35)] scale-[1.02]'
-                      : 'bg-slate-900/50 hover:bg-slate-800/60 border-slate-800 hover:border-slate-700'
-                  }`}
-                >
-                  {/* Top Bar: Icon + Level */}
-                  <div className="flex items-center justify-between">
-                    <div className="w-12 h-12 rounded-xl bg-slate-950/80 border border-slate-700/60 flex items-center justify-center text-2xl shadow-inner">
-                      {art.icon}
-                    </div>
-                    <div className="text-right">
-                      <div className="text-xs font-cyber font-black text-amber-400">
-                        LVL {art.level} / {art.maxLevel}
-                      </div>
-                      <div className="text-[9px] font-mono text-slate-400 uppercase">
-                        {art.rarity}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Name & Primary Stat */}
-                  <div className="my-3">
-                    <div className="text-sm font-bold text-white font-cyber tracking-wide">
-                      {art.name}
-                    </div>
-                    <div className="text-xs font-mono text-purple-300 mt-1 flex items-center space-x-1">
-                      <Zap className="w-3 h-3 text-purple-400" />
-                      <span>{art.statBonus}</span>
-                    </div>
-                  </div>
-
-                  {/* Level Progress Bar */}
-                  <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden mt-1 mb-3">
-                    <div 
-                      className="h-full bg-gradient-to-r from-purple-500 to-indigo-400 rounded-full"
-                      style={{ width: `${(art.level / art.maxLevel) * 100}%` }}
-                    />
-                  </div>
-
-                  {/* Direct Upgrade Button on Card */}
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleNavigateUpgrade(art);
-                    }}
-                    className="w-full py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-cyber text-xs font-bold uppercase tracking-wider shadow-md flex items-center justify-center space-x-1.5 transition-all"
-                  >
-                    <ArrowUpCircle className="w-3.5 h-3.5" />
-                    <span>UPGRADE CORE</span>
+          <section className="inventory-glass-panel inventory-slots-panel artifact-collection-panel">
+            <div className="inventory-panel-heading">
+              <span className="inventory-heading-icon artifact-heading-icon"><Diamond size={16} /></span>
+              <div><small>RELIC CAPACITY</small><h2>CORE COLLECTION</h2></div>
+              <b className="inventory-slot-count">{ownedCount}/{INITIAL_ARTIFACT_CORES.length}</b>
+            </div>
+            <div className="inventory-slot-list">
+              {INITIAL_ARTIFACT_CORES.map((artifact) => {
+                const owned = isOwned(artifact);
+                return (
+                  <button className={`inventory-slot ${owned ? 'filled' : ''}`} key={artifact.id} type="button" onClick={() => chooseFilter(artifact.slot)} title={`Browse ${artifact.name}`}>
+                    <span className="inventory-slot-glyph artifact-slot-glyph" style={{ '--artifact-color': artifact.color }}>{artifact.icon}</span>
+                    <span className="inventory-slot-copy"><small>{artifact.slot.toUpperCase()} CORE</small><b>{owned ? artifact.name : 'AVAILABLE IN EXCHANGE'}</b></span>
+                    <span className="inventory-slot-status">{owned ? <Check size={13} /> : '＋'}</span>
                   </button>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Overview Banner */}
-          <div className="p-4 rounded-2xl bg-gradient-to-r from-purple-950/30 to-indigo-950/30 border border-purple-500/20 flex items-center justify-between">
-            <div className="flex items-center space-x-3">
-              <Sparkles className="w-6 h-6 text-purple-400" />
-              <div>
-                <div className="text-xs font-bold text-white uppercase font-cyber">
-                  RESONANCE POWER BONUS
-                </div>
-                <div className="text-[11px] text-slate-400 font-mono">
-                  All 5 Core Cores equipped. Synergistic multiplier active (+15% all training XP).
-                </div>
-              </div>
+                );
+              })}
             </div>
-            <div className="text-sm font-cyber font-black text-amber-400">
-              ACTIVE
+            <div className="inventory-loadout-foot"><span>COLLECTION SYNC</span><b><i /> ONLINE</b></div>
+          </section>
+        </aside>
+
+        <section className="inventory-vault-panel artifact-vault-panel">
+          <div className="inventory-vault-header">
+            <div>
+              <span className="inventory-eyebrow">RELIC MARKET // {INITIAL_ARTIFACT_CORES.length} CORES</span>
+              <h2>ARTIFACT EXCHANGE <span>— SELECT A CORE</span></h2>
             </div>
+            <span className="artifact-shop-status"><i /> STORE OPEN</span>
           </div>
-        </div>
-
-        {/* RIGHT COLUMN: CORE INSPECTOR & UPGRADE PORTAL */}
-        <div className="col-span-12 md:col-span-5 lg:col-span-4 border-l border-slate-800/80 bg-[#060914] p-6 flex flex-col justify-between overflow-y-auto">
-          {selectedArtifact && (
-            <div className="space-y-4">
-              <div className="p-5 rounded-2xl bg-gradient-to-b from-purple-950/40 via-slate-900/60 to-black border border-purple-500/30 flex flex-col items-center text-center relative overflow-hidden">
-                <div className="text-6xl my-4 filter drop-shadow-[0_0_20px_rgba(168,85,247,0.5)]">
-                  {selectedArtifact.icon}
-                </div>
-                <h2 className="font-cyber font-black text-base text-white uppercase tracking-wider">
-                  {selectedArtifact.name}
-                </h2>
-                <div className="text-xs font-mono text-amber-400 mt-1">
-                  CURRENT LEVEL: {selectedArtifact.level} OF {selectedArtifact.maxLevel}
-                </div>
-              </div>
-
-              {/* Bio-Enhancement Specs */}
-              <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800">
-                <div className="text-[10px] font-cyber text-slate-400 uppercase tracking-wider mb-1">
-                  CORE MECHANICS
-                </div>
-                <p className="text-xs text-slate-300 leading-relaxed">
-                  {selectedArtifact.description}
-                </p>
-              </div>
-
-              {/* Stat Diff Preview */}
-              <div className="p-4 rounded-xl bg-purple-950/20 border border-purple-500/30 space-y-2">
-                <div className="text-[10px] font-cyber text-purple-300 uppercase tracking-wider flex items-center justify-between">
-                  <span>CAPACITY PROJECTION</span>
-                  <span className="font-mono">NEXT LEVEL</span>
-                </div>
-                <div className="flex items-center justify-between text-xs font-mono font-bold">
-                  <span className="text-slate-400">Power Output:</span>
-                  <div className="flex items-center space-x-2">
-                    <span className="text-slate-300">+{selectedArtifact.statValue}</span>
-                    <span className="text-purple-400">→</span>
-                    <span className="text-emerald-400">+{selectedArtifact.statValue + 12}</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* CTA Upgrade Navigation Button */}
-              <button
-                onClick={() => handleNavigateUpgrade(selectedArtifact)}
-                className="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 hover:from-amber-400 hover:to-yellow-300 text-black font-cyber text-xs font-black uppercase tracking-widest shadow-[0_0_25px_rgba(245,158,11,0.5)] border border-yellow-300 transition-all flex items-center justify-center space-x-2"
-              >
-                <span>OPEN UPGRADE WORKBENCH</span>
-                <ChevronRight className="w-4 h-4" />
+          <nav className="inventory-category-strip artifact-category-strip" aria-label="Artifact core categories">
+            {ARTIFACT_FILTERS.map((filter) => (
+              <button key={filter.id} type="button" className={activeFilter === filter.id ? 'active' : ''} onClick={() => chooseFilter(filter.id)}>
+                {filter.label}
+                {filter.id === 'all' && <span>{INITIAL_ARTIFACT_CORES.length}</span>}
               </button>
+            ))}
+          </nav>
+          <div className="inventory-grid-scroll">
+            {filteredArtifacts.length ? (
+              <div className="inventory-item-grid artifact-item-grid">
+                {filteredArtifacts.map((artifact, index) => {
+                  const owned = isOwned(artifact);
+                  const selected = selectedArtifact?.id === artifact.id;
+                  return (
+                    <button
+                      key={artifact.id}
+                      type="button"
+                      className={`inventory-item-card artifact-item-card rarity-${artifact.rarity.toLowerCase()} ${selected ? 'selected' : ''} ${owned ? 'artifact-owned' : ''}`}
+                      style={{ '--item-delay': `${index * 35}ms` }}
+                      onClick={() => { sound?.playClick?.(); setSelectedArtifactId(artifact.id); }}
+                      aria-pressed={selected}
+                    >
+                      <span className="inventory-item-quantity">{owned ? 'OWNED' : 'IN STORE'}</span>
+                      <span className="artifact-level-tag">LV {artifact.level}/{artifact.maxLevel}</span>
+                      <InventoryItemArtwork item={getArtworkItem(artifact)} />
+                      <span className="inventory-item-name">{artifact.name}</span>
+                      <span className="inventory-item-rarity">{artifact.rarity}</span>
+                      <span className={`artifact-item-cost ${fitCoins < artifact.storePrice && !owned ? 'unaffordable' : ''}`}>
+                        {owned ? <><Check size={12} /> IN COLLECTION</> : <><Coins size={12} /> {COIN_FORMAT(artifact.storePrice)} FITCOINS</>}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="inventory-empty-state"><Search size={26} /><b>NO CORES FOUND</b><span>Try another core name or category.</span></div>
+            )}
+          </div>
+          <footer className="inventory-vault-footer artifact-vault-footer">
+            <span><i /> SECURE CORE STORAGE</span>
+            <b>{filteredArtifacts.length} VISIBLE <span> / {INITIAL_ARTIFACT_CORES.length} TOTAL</span></b>
+            <ChevronDown size={15} />
+          </footer>
+        </section>
+
+        <aside className="inventory-inspector-column">
+          <section className="inventory-glass-panel inventory-preview-panel artifact-preview-panel">
+            <div className="inventory-preview-heading"><span><i /> CORE SYNC PREVIEW</span><b>3D</b></div>
+            <div className="inventory-preview-model">
+              <div className="inventory-preview-aura artifact-preview-aura" />
+              <CharacterViewer3D
+                className="inventory-character-viewer"
+                selectedModelProp={previewModel}
+                previewAnimation="Idle"
+                showTopBar={false}
+                showBottomBar={false}
+                compact
+                cinematicCamera={false}
+                reduceMotion={reduceMotion}
+              />
+              <div className="inventory-preview-label">{previewModel === 'michelle' ? 'MICHELLE // FIT' : 'ATHLETE // FIT'}</div>
             </div>
+            <div className="inventory-preview-switch artifact-preview-switch" aria-label="Preview athlete">
+              <button type="button" className={previewModel === 'normal_man' ? 'active' : ''} onClick={() => setPreviewModel('normal_man')}>ATHLETE</button>
+              <button type="button" className={previewModel === 'michelle' ? 'active' : ''} onClick={() => setPreviewModel('michelle')}>MICHELLE</button>
+            </div>
+          </section>
+
+          {selectedArtifact ? (
+            <section className="inventory-glass-panel inventory-item-inspector artifact-item-inspector">
+              <div className="inventory-inspector-topline"><span>CORE INTEL</span><span className={`inventory-rarity-label rarity-text-${selectedArtifact.rarity.toLowerCase()}`}>{selectedArtifact.rarity}</span></div>
+              <div className="inventory-selected-item-art artifact-selected-art"><span>{selectedArtifact.icon}</span><i /></div>
+              <h2>{selectedArtifact.name}</h2>
+              <p>{selectedArtifact.description}</p>
+              <div className="artifact-core-spec">
+                <span>{selectedArtifact.primaryStat}</span><b>+{selectedArtifact.statValue}</b>
+                <small>{selectedArtifact.statBonus}</small>
+              </div>
+              <div className="artifact-price-panel">
+                <span>{isOwned(selectedArtifact) ? 'OWNERSHIP' : 'STORE PRICE'}</span>
+                <b>{isOwned(selectedArtifact) ? <><Check size={15} /> ACQUIRED</> : <><Coins size={15} /> {COIN_FORMAT(selectedArtifact.storePrice)} FITCOINS</>}</b>
+                {!isOwned(selectedArtifact) && fitCoins < selectedArtifact.storePrice && <small>Earn {COIN_FORMAT(selectedArtifact.storePrice - fitCoins)} more FitCoins to buy this core.</small>}
+              </div>
+              {isOwned(selectedArtifact) ? (
+                <button type="button" className="inventory-equip-button artifact-buy-button artifact-upgrade-button" onClick={openUpgradeWorkbench}>
+                  <Zap size={16} /> OPEN UPGRADE WORKBENCH
+                </button>
+              ) : (
+                <button type="button" className="inventory-equip-button artifact-buy-button" onClick={buySelected} disabled={fitCoins < selectedArtifact.storePrice}>
+                  {fitCoins >= selectedArtifact.storePrice ? <><Diamond size={16} /> ACQUIRE CORE</> : <><LockKeyhole size={16} /> NOT ENOUGH FITCOINS</>}
+                </button>
+              )}
+            </section>
+          ) : (
+            <section className="inventory-glass-panel inventory-item-inspector inventory-empty-inspector"><Sparkles size={24} /><span>Select a core to inspect it.</span></section>
           )}
-        </div>
-      </div>
+        </aside>
+      </main>
+
+      {toast && <div className="inventory-toast artifact-toast" role="status">{toast}</div>}
     </div>
   );
 };

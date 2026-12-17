@@ -6,7 +6,7 @@ import {
 import { useGame } from '../context/GameContext';
 import { navigationManager } from '../services/navigationManager';
 import { sound } from '../services/soundEngine';
-import { INITIAL_ARTIFACT_CORES } from './ArtifactGearPage';
+import { INITIAL_ARTIFACT_CORES } from '../data/artifactGearDatabase';
 import confetti from 'canvas-confetti';
 
 export const UpgradeArtifactPage = () => {

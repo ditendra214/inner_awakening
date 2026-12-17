@@ -10,6 +10,7 @@ import {
   isItemOwned 
 } from '../data/itemDatabase';
 import { validateStepEntry, calculateStepRewards } from '../utils/fitnessAntiCheat';
+import { INITIAL_ARTIFACT_CORES } from '../data/artifactGearDatabase';
 
 const GameContext = createContext();
 
@@ -604,6 +605,13 @@ export const GameProvider = ({ children }) => {
     const saved = localStorage.getItem('ia_artifacts');
     return saved ? JSON.parse(saved) : INITIAL_ARTIFACTS;
   });
+  const [purchasedArtifacts, setPurchasedArtifacts] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('ia_purchased_artifacts') || '[]');
+    } catch {
+      return [];
+    }
+  });
 
   // Ranked Score & Display Rank Toggle
   const [rankScore, setRankScore] = useState(() => {
@@ -767,6 +775,10 @@ export const GameProvider = ({ children }) => {
   useEffect(() => {
     localStorage.setItem('ia_artifacts', JSON.stringify(artifacts));
   }, [artifacts]);
+
+  useEffect(() => {
+    localStorage.setItem('ia_purchased_artifacts', JSON.stringify(purchasedArtifacts));
+  }, [purchasedArtifacts]);
 
   useEffect(() => {
     localStorage.setItem('ia_rank_score', rankScore.toString());
@@ -944,6 +956,7 @@ export const GameProvider = ({ children }) => {
     setBuildings(FRESH_BUILDINGS);
     setMissions(FRESH_MISSIONS);
     setInventory(INITIAL_SHOP_ITEMS);
+    setPurchasedArtifacts([]);
     setUnlockedTones(['monarch_crystal']);
     setActiveSystemTone('monarch_crystal');
     setNotifications(INITIAL_NOTIFICATIONS);
@@ -958,6 +971,7 @@ export const GameProvider = ({ children }) => {
     localStorage.setItem('ia_buildings', JSON.stringify(FRESH_BUILDINGS));
     localStorage.setItem('ia_missions', JSON.stringify(FRESH_MISSIONS));
     localStorage.setItem('ia_inventory', JSON.stringify(INITIAL_SHOP_ITEMS));
+    localStorage.setItem('ia_purchased_artifacts', JSON.stringify([]));
     localStorage.setItem('ia_unlocked_tones', JSON.stringify(['monarch_crystal']));
     localStorage.setItem('ia_active_tone', 'monarch_crystal');
     localStorage.setItem('ia_notifications', JSON.stringify(INITIAL_NOTIFICATIONS));
@@ -1225,6 +1239,30 @@ export const GameProvider = ({ children }) => {
     }
   };
 
+  const buyArtifactGear = (artifactId) => {
+    const item = INITIAL_ARTIFACT_CORES.find(artifact => artifact.id === artifactId);
+    if (!item) return { success: false, reason: 'Artifact not found in the exchange.' };
+    if (purchasedArtifacts.includes(artifactId)) {
+      return { success: false, reason: 'This core is already in your collection.' };
+    }
+    if (fitCoins < item.storePrice) {
+      return { success: false, reason: `You need ${item.storePrice.toLocaleString()} FitCoins to acquire this core.` };
+    }
+
+    setFitCoins(previous => previous - item.storePrice);
+    setPurchasedArtifacts(previous => previous.includes(artifactId) ? previous : [...previous, artifactId]);
+    sound.playCoin();
+    if (item.rarity === 'MYTHIC' || item.rarity === 'LEGENDARY') {
+      confetti({ particleCount: 45, spread: 62, origin: { y: 0.62 }, colors: [item.color, '#c084fc', '#ffe27a'] });
+    }
+    addNotification({
+      title: `[ ARTIFACT CORE ACQUIRED ]`,
+      message: `${item.name} added to your artifact collection.`,
+      type: 'reward'
+    });
+    return { success: true, item };
+  };
+
   // Generate dynamic AI quest
   const generateAIMission = () => {
     sound.playSoloLevelingMessageTone();
@@ -1442,6 +1480,8 @@ export const GameProvider = ({ children }) => {
         artifacts,
         setArtifacts,
         upgradeArtifact,
+        purchasedArtifacts,
+        buyArtifactGear,
         rankScore,
         setRankScore,
         displayRankInLobby,

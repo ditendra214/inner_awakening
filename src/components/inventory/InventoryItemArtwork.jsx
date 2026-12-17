@@ -9,7 +9,23 @@ const RARITY_TINTS = {
   COMMON: '#a9bac8'
 };
 
-const ItemSilhouette = ({ slot }) => {
+const ItemSilhouette = ({ slot, artifactShape }) => {
+  if (slot === 'artifact') {
+    switch (artifactShape) {
+      case 'strength':
+        return <><path d="M27 54 39 35l9-4 5 7 11-5 12 9-7 13-12 1-8 15-11-5 5-14-8 11-10-6Z" /><path d="m41 42 7 6m7-9 9 7m-20 13 7 4" className="item-art-detail" /></>;
+      case 'endurance':
+        return <><path d="M50 70S22 53 22 35c0-13 17-18 28-4 11-14 28-9 28 4 0 18-28 35-28 35Z" /><path d="M28 45h13l5-11 8 23 6-12h12" className="item-art-detail" /></>;
+      case 'speed':
+        return <><path d="M57 12 28 49h18l-5 27 31-41H53l4-23Z" /><path d="M24 26h18m-25 10h12m34 31h13" className="item-art-detail" /></>;
+      case 'recovery':
+        return <><path d="M39 16c25 10-3 22 22 32s-3 22 0 26M61 16C36 26 64 38 39 48s3 22 0 26" /><path d="M40 23h20m-20 10h20m-20 10h20m-20 10h20m-20 10h20" className="item-art-detail" /></>;
+      case 'focus':
+        return <><path d="M51 16c-8-8-21-1-21 10-9 4-8 18-2 23-4 12 8 23 19 18 8 7 22 1 21-9 10-6 8-20 1-24 3-11-7-21-18-18Z" /><path d="M50 17v49m-1-36-12-7m12 19-14-5m14 17-11 7m12-27 13-11m-13 22 16-7m-16 18 12 8" className="item-art-detail" /></>;
+      default:
+        return <><path d="m50 14 28 16v27L50 73 22 57V30l28-16Z" /><path d="m50 25 17 10v18L50 63 33 53V35l17-10Z" className="item-art-detail" /></>;
+    }
+  }
   switch (slot) {
     case 'top':
       return <><path d="m39 23 9-6h8l9 6 13 9-8 13-8-5v31H37V40l-8 5-8-13 13-9Z" /><path d="M46 19c1 6 11 6 12 0M50 43v23" className="item-art-detail" /></>;
@@ -67,7 +83,7 @@ export const InventoryItemArtwork = ({ item }) => {
         <path d="M0 72 35 37h30l35 35v16H0Z" fill="#020914" fillOpacity=".48" />
         <path d="M0 74h100M8 80h24m5 0h10m17 0h28" stroke={accent} strokeOpacity=".48" strokeWidth=".7" />
         <g transform="translate(0 1)" fill={`url(#${id}-metal)`} stroke={accent} strokeWidth="1.5" strokeLinejoin="round" filter={`drop-shadow(0 2px 4px ${accent}55)`}>
-          <ItemSilhouette slot={item.slot} />
+          <ItemSilhouette slot={item.slot} artifactShape={item.artifactShape} />
         </g>
         <path d="M7 11h11M7 11v9M93 11H82m11 0v9M7 77h11m-11 0v-9m86 9H82m11 0v-9" stroke={tint} strokeWidth="1.2" strokeOpacity=".85" />
       </svg>
