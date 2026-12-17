@@ -44,7 +44,9 @@ function repSignal(points, exerciseId) {
   const wristsHigh = get(15).y < get(11).y - 0.12 && get(16).y < get(12).y - 0.12;
   const handsWide = Math.abs(get(15).x - get(11).x) > Math.abs(get(11).x - get(12).x) * 0.48 && Math.abs(get(16).x - get(12).x) > Math.abs(get(11).x - get(12).x) * 0.48;
   const raisedKnee = Math.min(get(25).y - get(23).y, get(26).y - get(24).y) < -0.04;
-  const torsoTwist = Math.abs(((get(11).x + get(12).x) - (get(23).x + get(24).x)) / 2) > 0.085;
+  const shoulderSpan = Math.abs(get(11).x - get(12).x);
+  const hipSpan = Math.max(0.04, Math.abs(get(23).x - get(24).x));
+  const torsoTurn = shoulderSpan / hipSpan < 0.78;
   switch (exerciseId) {
     case 'squat': return avgKnee < 118;
     case 'knee_raise': return raisedKnee;
@@ -52,7 +54,7 @@ function repSignal(points, exerciseId) {
     case 'arm_curl': return avgElbow < 105;
     case 'overhead_press': return wristsHigh;
     case 'lateral_raise': return handsWide && (get(15).y < get(11).y + 0.08 && get(16).y < get(12).y + 0.08);
-    case 'standing_twist': return torsoTwist;
+    case 'standing_twist': return torsoTurn;
     case 'side_reach': return Math.abs(get(15).y - get(11).y) > 0.2 || Math.abs(get(16).y - get(12).y) > 0.2;
     default: return false;
   }

@@ -7,12 +7,12 @@ import './MissionPage.css';
 
 const WEEKLY_TARGETS = [
   ['LEGS', 'CORE'],
-  ['ARMS', 'CORE'],
-  ['LEGS', 'ARMS'],
-  ['CORE', 'LEGS'],
-  ['ARMS', 'LEGS'],
+  ['HANDS', 'ARMS'],
+  ['LEGS', 'HANDS'],
   ['CORE', 'ARMS'],
-  ['LEGS', 'CORE'],
+  ['ARMS', 'LEGS'],
+  ['HANDS', 'CORE'],
+  ['CORE', 'LEGS'],
 ];
 
 const DAILY_WORKOUTS = {
@@ -26,10 +26,15 @@ const DAILY_WORKOUTS = {
     { id: 'overhead_press', name: 'Overhead reaches', detector: 'overhead_press', targetReps: 10, detail: 'Raise both hands above your shoulders, then lower.', level: 'Beginner' },
     { id: 'lateral_raise', name: 'Side arm raises', detector: 'lateral_raise', targetReps: 10, detail: 'Lift both arms out to the sides, then return them down.', level: 'Easy' },
   ],
+  HANDS: [
+    { id: 'hand_curl', name: 'Hand-to-shoulder raises', detector: 'arm_curl', targetReps: 10, detail: 'Bend your arms and bring your hands to your shoulders, then lower.', level: 'Beginner' },
+    { id: 'hand_reach', name: 'Overhead hand reaches', detector: 'overhead_press', targetReps: 10, detail: 'Raise both hands over your head, then lower them slowly.', level: 'Beginner' },
+    { id: 'hand_side_raise', name: 'Side hand raises', detector: 'lateral_raise', targetReps: 10, detail: 'Lift your hands out to the sides, then bring them back down.', level: 'Easy' },
+  ],
   CORE: [
     { id: 'standing_twist', name: 'Standing torso turns', detector: 'standing_twist', targetReps: 10, detail: 'Turn your shoulders gently from side to side.', level: 'Beginner' },
     { id: 'knee_raise', name: 'Cross-body knee lifts', detector: 'knee_raise', targetReps: 10, detail: 'Lift one knee at a time while keeping your balance.', level: 'Beginner' },
-    { id: 'side_reach', name: 'Overhead side reaches', detector: 'overhead_press', targetReps: 10, detail: 'Reach both hands overhead, then lower and repeat.', level: 'Easy' },
+    { id: 'side_reach', name: 'Overhead reaches', detector: 'overhead_press', targetReps: 10, detail: 'Reach both hands overhead, then lower and repeat.', level: 'Easy' },
   ],
 };
 
@@ -119,7 +124,6 @@ export const PlayView = () => {
         ) : (
           <section className="mission-rewards-section" id="mission-rewards">
             <header className="mission-rewards-heading"><div><span>TRAINING REWARDS</span><h2>Your mission rewards</h2><p>Review available mission rewards and claim each completed mission once.</p></div><Trophy size={34} /></header>
-            {resultMessage && <div className="mission-reward-result"><Check size={17} /><span>{resultMessage}</span></div>}
             <div className="mission-reward-grid">
               {missions.map((mission) => <article className={`mission-reward-card ${mission.completed ? 'is-claimed' : ''}`} key={mission.id}>
                 <span className="mission-reward-card__type">{mission.category || mission.type}</span><h3>{mission.title}</h3><p>{mission.description}</p>
