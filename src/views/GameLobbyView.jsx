@@ -6,6 +6,7 @@ import { sound } from '../services/soundEngine';
 import { CharacterViewer3D } from '../components/CharacterViewer3D';
 import { SettingsModal } from '../components/SettingsModal';
 import { SciFiIcon } from '../components/icons/GameIcons';
+import { VAULT_CHARACTERS } from '../data/vaultCharacters';
 import './GameLobbyView.css';
 
 const FRIENDS_LIST = [
@@ -78,13 +79,14 @@ export const GameLobbyView = () => {
     stepGoal,
     logValidatedSteps,
     unclaimedVaultRewards,
-    reduceMotion
+    reduceMotion,
+    selectedVaultCharacter
   } = useGame();
 
   const [activeNav, setActiveNav] = useState('inventory');
   const [topTab, setTopTab] = useState('social'); // 'social' | 'nutrition' | 'activity'
   const [selectedRowId, setSelectedRowId] = useState(null);
-  const [selectedModel, setSelectedModel] = useState('normal_man');
+  const [selectedModel, setSelectedModel] = useState(selectedVaultCharacter || 'ch02');
   const [previewAnim, setPreviewAnim] = useState('Idle');
   const [cinematicCamera, setCinematicCamera] = useState(false);
   const [cameraResetRequest, setCameraResetRequest] = useState(0);
@@ -104,6 +106,12 @@ export const GameLobbyView = () => {
       if (animationTimerRef.current) clearTimeout(animationTimerRef.current);
     };
   }, []);
+
+  useEffect(() => {
+    if (!selectedVaultCharacter) return;
+    setSelectedModel(selectedVaultCharacter);
+    setPreviewAnim('Idle');
+  }, [selectedVaultCharacter]);
 
   // GSAP Entrance & Idle Micro-Animations (respects reduceMotion)
   useEffect(() => {
@@ -178,6 +186,7 @@ export const GameLobbyView = () => {
   const displayedSteps = Math.max(0, dailySteps ?? 0);
   const displayedStepGoal = Math.max(1, stepGoal ?? 8000);
   const goalPct = Math.min(100, Math.round((displayedSteps / displayedStepGoal) * 100));
+  const vaultCharacterInfo = VAULT_CHARACTERS.find(character => character.id === selectedVaultCharacter);
 
   return (
     <div
@@ -210,6 +219,19 @@ export const GameLobbyView = () => {
               }}
             >
               Michelle
+            </button>
+            <button
+              type="button"
+              className={`scene-chip ${selectedModel === selectedVaultCharacter ? 'active' : ''}`}
+              onClick={() => {
+                sound.playClick();
+                setSelectedModel(selectedVaultCharacter || 'ch02');
+                setPreviewAnim('Idle');
+                showToast(`Vault character: ${vaultCharacterInfo?.name || 'Rift Runner'}`);
+              }}
+              title={`Show ${vaultCharacterInfo?.name || 'your active Vault character'}`}
+            >
+              Roster
             </button>
             <span className="scene-divider" />
             {POSE_OPTIONS.map((pose) => (

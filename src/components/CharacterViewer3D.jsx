@@ -10,6 +10,7 @@ import { useGame } from '../context/GameContext';
 import { CharacterVisualCustomizer } from '../services/characterVisualCustomizer';
 import { generateFitnessClips } from '../utils/fitnessAnimations';
 import { attachFuturisticLobbyEnvironment } from '../utils/futuristicLobbyScene';
+import { VAULT_CHARACTERS } from '../data/vaultCharacters';
 
 // Display the fitness avatars used by the lobby.
 const AVAILABLE_MODELS = [
@@ -27,6 +28,13 @@ const AVAILABLE_MODELS = [
     path: '/assets/Michelle.glb',
     preferredOrder: ['Idle', 'Walk', 'Run', 'Squat', 'JumpingJack', 'Victory', 'SambaDance', 'TPose']
   },
+  ...VAULT_CHARACTERS.map(character => ({
+    id: character.id,
+    name: character.name,
+    icon: User,
+    path: character.model,
+    preferredOrder: [character.idleName]
+  }))
 ];
 
 // User-friendly animation label helper
@@ -104,6 +112,7 @@ export const CharacterViewer3D = ({
   const [isPlaying, setIsPlaying] = useState(true);
   const [animSpeed, setAnimSpeed] = useState(1.0);
   const [isLoadingModel, setIsLoadingModel] = useState(false);
+  const selectedModelInfo = AVAILABLE_MODELS.find(model => model.id === selectedModel) || AVAILABLE_MODELS[0];
 
   // Orbit & Camera Controls
   const [autoRotate, setAutoRotate] = useState(false);
@@ -115,6 +124,7 @@ export const CharacterViewer3D = ({
   const characterGroupRef = useRef(null);
   const loadedModelGroupRef = useRef(null);
   const mixerRef = useRef(null);
+  const modelLoadRequestRef = useRef(0);
   const actionsRef = useRef({});
   const activeActionRef = useRef(null);
   const animFrameIdRef = useRef(null);
@@ -290,6 +300,7 @@ export const CharacterViewer3D = ({
     resizeObserver?.observe(currentMount);
 
     return () => {
+      modelLoadRequestRef.current += 1;
       cancelAnimationFrame(animFrameIdRef.current);
       window.removeEventListener('resize', handleResize);
       resizeObserver?.disconnect();
@@ -308,6 +319,7 @@ export const CharacterViewer3D = ({
   const loadModel = useCallback((modelKey) => {
     if (!characterGroupRef.current || !loadedModelGroupRef.current) return;
 
+    const requestId = ++modelLoadRequestRef.current;
     setIsLoadingModel(true);
 
     // Stop the previous animation before replacing its model.
@@ -329,6 +341,7 @@ export const CharacterViewer3D = ({
     gltfLoader.load(
       modelObj.path,
       (gltf) => {
+        if (requestId !== modelLoadRequestRef.current || !loadedModelGroupRef.current) return;
         const object3d = gltf.scene;
 
         // Auto-fit & normalize model height to human scale (~2.15 units)
@@ -431,6 +444,7 @@ export const CharacterViewer3D = ({
       },
       undefined,
       (err) => {
+        if (requestId !== modelLoadRequestRef.current) return;
         console.error('Error loading 3D character model:', err);
         setIsLoadingModel(false);
       }
@@ -630,7 +644,7 @@ export const CharacterViewer3D = ({
       {/* ==================================================================== */}
       {showTopBar && (
         <div className="absolute top-3 left-1/2 transform -translate-x-1/2 z-30 flex items-center space-x-2 bg-[#090b12]/90 border border-[#ffbe3b]/40 p-1.5 rounded-2xl shadow-neon-gold backdrop-blur-md">
-          {AVAILABLE_MODELS.map(m => {
+          {AVAILABLE_MODELS.filter(m => m.id === 'normal_man' || m.id === 'michelle').map(m => {
             const IconComp = m.icon;
             const isSelected = selectedModel === m.id;
             return (
@@ -677,7 +691,7 @@ export const CharacterViewer3D = ({
         <div className="absolute inset-0 z-40 bg-black/60 backdrop-blur-sm flex flex-col items-center justify-center pointer-events-none">
           <Loader2 size={36} className="text-cyan-400 animate-spin mb-2" />
           <span className="text-cyan-300 font-cyber text-xs tracking-wider uppercase">
-            LOADING {selectedModel === 'normal_man' ? 'FITNESS ATHLETE' : 'MICHELLE'}...
+            LOADING {selectedModelInfo.name.toUpperCase()}...
           </span>
         </div>
       )}

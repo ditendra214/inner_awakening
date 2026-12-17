@@ -4,6 +4,7 @@ import { useGame } from '../context/GameContext';
 import { navigationManager } from '../services/navigationManager';
 import { sound } from '../services/soundEngine';
 import { SciFiIcon } from '../components/icons/GameIcons';
+import { VaultCharacterGallery } from '../components/vault/VaultCharacterGallery';
 import confetti from 'canvas-confetti';
 
 export const VaultPage = () => {
@@ -19,7 +20,7 @@ export const VaultPage = () => {
     reduceMotion
   } = useGame();
 
-  const [activeTab, setActiveTab] = useState('rewards'); // 'rewards' | 'chests' | 'achievements'
+  const [activeTab, setActiveTab] = useState('characters'); // 'rewards' | 'chests' | 'achievements'
   const [openedChestResult, setOpenedChestResult] = useState(null);
   const [statusMessage, setStatusMessage] = useState('');
 
@@ -86,8 +87,9 @@ export const VaultPage = () => {
       </header>
 
       {/* Tabs */}
-      <div className="px-6 pt-4 flex items-center gap-3 border-b border-slate-800/80 pb-3">
+      <div className="px-6 pt-4 flex items-center gap-3 border-b border-slate-800/80 pb-3 overflow-x-auto">
         {[
+          { id: 'characters', label: 'Character Vault' },
           { id: 'rewards', label: `Unclaimed Rewards (${unclaimedVaultRewards.length})` },
           { id: 'chests', label: `Fitness Chests (${vaultChests.reduce((a, c) => a + c.count, 0)})` },
           { id: 'achievements', label: 'Achievements' }
@@ -111,12 +113,14 @@ export const VaultPage = () => {
       </div>
 
       {/* Main Content */}
-      <div className="flex-1 p-6 overflow-y-auto space-y-5">
+      <div className={`flex-1 space-y-5 ${activeTab === 'characters' ? 'min-h-0 p-3 overflow-hidden' : 'p-6 overflow-y-auto'}`}>
         {statusMessage && (
           <div className="p-3 rounded-xl bg-emerald-500/15 border border-emerald-400/50 text-emerald-200 text-xs font-mono">
             {statusMessage}
           </div>
         )}
+
+        {activeTab === 'characters' && <VaultCharacterGallery />}
 
         {activeTab === 'rewards' && (
           <div className="space-y-3">

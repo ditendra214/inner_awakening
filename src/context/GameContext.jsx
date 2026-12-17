@@ -830,6 +830,13 @@ export const GameProvider = ({ children }) => {
       { id: 'chest_2', name: 'Monarch Relic Box', rarity: 'LEGENDARY', count: 1 }
     ];
   });
+  const [vaultOwnedCharacters, setVaultOwnedCharacters] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('ia_vault_owned_characters') || '[]');
+      return Array.from(new Set(['ch02', ...saved]));
+    } catch { return ['ch02']; }
+  });
+  const [selectedVaultCharacter, setSelectedVaultCharacter] = useState(() => localStorage.getItem('ia_selected_vault_character') || 'ch02');
 
   const [researchPoints, setResearchPoints] = useState(() => {
     const saved = localStorage.getItem('ia_research_points');
@@ -866,6 +873,8 @@ export const GameProvider = ({ children }) => {
   useEffect(() => { localStorage.setItem('ia_claimed_pass', JSON.stringify(claimedPassLevels)); }, [claimedPassLevels]);
   useEffect(() => { localStorage.setItem('ia_vault_rewards', JSON.stringify(unclaimedVaultRewards)); }, [unclaimedVaultRewards]);
   useEffect(() => { localStorage.setItem('ia_vault_chests', JSON.stringify(vaultChests)); }, [vaultChests]);
+  useEffect(() => { localStorage.setItem('ia_vault_owned_characters', JSON.stringify(vaultOwnedCharacters)); }, [vaultOwnedCharacters]);
+  useEffect(() => { localStorage.setItem('ia_selected_vault_character', selectedVaultCharacter); }, [selectedVaultCharacter]);
   useEffect(() => { localStorage.setItem('ia_research_points', researchPoints.toString()); }, [researchPoints]);
   useEffect(() => { localStorage.setItem('ia_research_nodes', JSON.stringify(unlockedResearchNodes)); }, [unlockedResearchNodes]);
   useEffect(() => { localStorage.setItem('ia_free_spin_at', freeSpinReadyAt.toString()); }, [freeSpinReadyAt]);
@@ -1222,6 +1231,34 @@ export const GameProvider = ({ children }) => {
   };
 
   // Purchase Equipment
+  const buyVaultCharacter = (character) => {
+    if (!character?.id) return { success: false, reason: 'Character listing not found.' };
+    if (vaultOwnedCharacters.includes(character.id)) return { success: false, reason: 'This character is already in your collection.' };
+    if (level < character.level) return { success: false, reason: `Reach Lv. ${character.level} to unlock ${character.name}.` };
+    if (fitCoins < character.costCoins) return { success: false, reason: `You need ${(character.costCoins - fitCoins).toLocaleString()} more FitCoins.` };
+    if (blueCrystals < character.costCrystals) return { success: false, reason: `You need ${character.costCrystals - blueCrystals} more Blue Crystals.` };
+
+    setFitCoins(previous => previous - character.costCoins);
+    setBlueCrystals(previous => previous - character.costCrystals);
+    setVaultOwnedCharacters(previous => [...new Set([...previous, character.id])]);
+    setSelectedVaultCharacter(character.id);
+    sound.playLevelUp();
+    addNotification({
+      title: '[ CHARACTER ACQUIRED ]',
+      message: `${character.name} joined your roster and is now active.`,
+      type: 'reward'
+    });
+    return { success: true, character };
+  };
+
+  const selectVaultCharacter = (characterId) => {
+    if (!vaultOwnedCharacters.includes(characterId)) return { success: false, reason: 'Unlock this character before selecting it.' };
+    setSelectedVaultCharacter(characterId);
+    sound.playClick();
+    return { success: true };
+  };
+
+  // Purchase Equipment
   const buyEquipment = (itemId) => {
     const item = inventory.find(i => i.id === itemId);
     if (!item) return;
@@ -1540,6 +1577,10 @@ export const GameProvider = ({ children }) => {
         buyPremiumPass,
         unclaimedVaultRewards,
         vaultChests,
+        vaultOwnedCharacters,
+        selectedVaultCharacter,
+        buyVaultCharacter,
+        selectVaultCharacter,
         claimVaultReward,
         openVaultChest,
         researchPoints,
