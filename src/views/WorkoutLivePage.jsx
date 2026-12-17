@@ -16,6 +16,12 @@ const POSES = [
   { name: 'T-BALANCE', icon: '⊥', hint: 'Extend arms sideways and lift one leg behind you.' },
   { name: 'COOL DOWN', icon: '✧', hint: 'Stand tall and raise both arms for a final stretch.' }
 ];
+const TASK_POSE_ORDER = {
+  LEGS: [2, 3, 4, 6],
+  HANDS: [1, 7, 0, 9],
+  ARMS: [0, 1, 7, 8],
+  CORE: [5, 6, 3, 9]
+};
 
 const CONNECTIONS = [
   [11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24],
@@ -100,6 +106,10 @@ function mediaError(error) {
 
 export function WorkoutLivePage() {
   const { logActivity } = useGame();
+  const routeTask = navigationManager.getParams().task?.toUpperCase();
+  const taskName = TASK_POSE_ORDER[routeTask] ? routeTask : '';
+  const activePoses = useMemo(() => (TASK_POSE_ORDER[taskName] || POSES.map((_, index) => index)).map(index => ({ pose: POSES[index], index })), [taskName]);
+  const challengeLength = activePoses.length;
   const videoRef = useRef(null);
   const landmarkerRef = useRef(null);
   const streamRef = useRef(null);
@@ -115,6 +125,7 @@ export function WorkoutLivePage() {
   const [sessionActive, setSessionActive] = useState(false);
   const [points, setPoints] = useState(null);
   const [selectedPose, setSelectedPose] = useState(0);
+  const currentPose = activePoses[Math.min(selectedPose, challengeLength - 1)];
   const [match, setMatch] = useState(0);
   const [hold, setHold] = useState(0);
   const [completed, setCompleted] = useState(0);
@@ -162,7 +173,7 @@ export function WorkoutLivePage() {
       if (!body && sessionActive) setNotice('Step back until your full body is visible.');
       return;
     }
-    const nextMatch = poseMatch(body, selectedPose);
+    const nextMatch = poseMatch(body, currentPose.index);
     setMatch(nextMatch);
     if (nextMatch >= 72) {
       const now = performance.now();
@@ -179,7 +190,7 @@ export function WorkoutLivePage() {
         setCaptureReady(true);
         if (autoCapture) captureFrame();
         setNotice('POSE COMPLETE · Nice work!');
-        setSelectedPose(prev => (prev + 1) % POSES.length);
+        setSelectedPose(prev => (prev + 1) % challengeLength);
       }
     } else {
       holdRef.current = 0;
@@ -187,7 +198,7 @@ export function WorkoutLivePage() {
       setHold(0);
       setNotice(nextMatch > 45 ? 'Almost there — adjust your position.' : 'Match the highlighted pose.');
     }
-  }, [autoCapture, captureFrame, paused, selectedPose, sessionActive]);
+  }, [autoCapture, captureFrame, challengeLength, currentPose.index, paused, sessionActive]);
 
   const startCamera = async () => {
     const requestId = ++cameraRequestIdRef.current;
@@ -265,22 +276,22 @@ export function WorkoutLivePage() {
   }, [sessionActive, paused]);
 
   useEffect(() => {
-    if (sessionActive && (completed >= 10 || secondsLeft === 0)) {
+    if (sessionActive && (completed >= challengeLength || secondsLeft === 0)) {
       setSessionActive(false);
     }
-  }, [completed, elapsedSeconds, logActivity, secondsLeft, sessionActive]);
+  }, [challengeLength, completed, elapsedSeconds, logActivity, secondsLeft, sessionActive]);
 
   useEffect(() => {
-    if (!sessionActive && (secondsLeft === 0 || completed >= 10)) {
+    if (!sessionActive && (secondsLeft === 0 || completed >= challengeLength)) {
       if (!sessionLoggedRef.current) {
         sessionLoggedRef.current = true;
         if (elapsedSeconds >= 60 && completed > 0) logActivity('workout', Math.floor(elapsedSeconds / 60));
       }
       releaseCamera();
       setCameraState('idle');
-      setNotice(secondsLeft === 0 ? 'TIME COMPLETE · Camera is off.' : 'CHALLENGE COMPLETE · Camera is off.');
+      setNotice(secondsLeft === 0 ? 'TIME COMPLETE · Camera is off.' : 'TASK COMPLETE · Camera is off.');
     }
-  }, [completed, elapsedSeconds, logActivity, releaseCamera, secondsLeft, sessionActive]);
+  }, [challengeLength, completed, elapsedSeconds, logActivity, releaseCamera, secondsLeft, sessionActive]);
 
   const resetSession = () => {
     setCompleted(0); countRef.current = 0; sessionLoggedRef.current = false; setScore(0); setSecondsLeft(120); setElapsedSeconds(0); setCapturePreview('');
@@ -303,7 +314,7 @@ export function WorkoutLivePage() {
   return <main className="workout-live-page">
     <header className="workout-topbar">
       <button className="workout-icon-button" type="button" onClick={() => { releaseCamera(); navigationManager.goBack(); }} aria-label="Return to lobby"><ArrowLeft size={18} /><span>LOBBY</span></button>
-      <div className="workout-brand"><span className="workout-brand-mark"><Activity size={20} /></span><span>FITHUB <b>ARENA</b><small>LIVE POSE TRAINING</small></span></div>
+      <div className="workout-brand"><span className="workout-brand-mark"><Activity size={20} /></span><span>FITHUB <b>ARENA</b><small>{taskName ? `${taskName} BODY TASK` : 'LIVE POSE TRAINING'}</small></span></div>
       <div className="workout-live-status"><i className={cameraState === 'ready' ? 'is-live' : ''} />{cameraState === 'ready' ? 'CAMERA ACTIVE' : 'CAMERA OFF'}</div>
     </header>
 
@@ -315,15 +326,15 @@ export function WorkoutLivePage() {
       </aside>
 
       <section className="workout-stage-column">
-        <div className="workout-title-block"><div className="workout-eyebrow"><Sparkles size={14} /> TRAINING BAY 01</div><h1>MATCH THE <em>POSE!</em></h1><p>Follow the guide. Hold steady. Move at your own pace.</p></div>
+        <div className="workout-title-block"><div className="workout-eyebrow"><Sparkles size={14} /> {taskName ? `${taskName} FOCUS · DAILY TASK` : 'TRAINING BAY 01'}</div><h1>MATCH THE <em>POSE!</em></h1><p>Follow the guide. Hold steady. Move at your own pace.</p></div>
         <div className={`workout-stage ${cameraState === 'ready' ? 'camera-enabled' : ''}`}>
           <div className="stage-scanlines" />
           <div className="stage-corner stage-corner-a" /><div className="stage-corner stage-corner-b" />
           <video ref={videoRef} className="workout-camera-video" playsInline muted aria-label="Live mirrored camera preview" />
           {cameraState !== 'ready' && <div className="camera-placeholder"><div className="placeholder-orbit"><Camera size={37} /></div><strong>YOUR TRAINING VIEW</strong><span>Your camera stays on this device for pose analysis.</span>{cameraState === 'loading' ? <div className="model-loading"><i />{notice}</div> : <button className="enable-camera-button" type="button" onClick={startCamera}><Camera size={17} /> ENABLE CAMERA</button>}</div>}
           <Skeleton points={points} />
-          <div className="stage-target"><span>POSE {String(selectedPose + 1).padStart(2, '0')}</span><b>{POSES[selectedPose].name}</b><small>{POSES[selectedPose].hint}</small></div>
-          <TargetGuide index={selectedPose} />
+          <div className="stage-target"><span>POSE {String(selectedPose + 1).padStart(2, '0')}</span><b>{currentPose.pose.name}</b><small>{currentPose.pose.hint}</small></div>
+          <TargetGuide index={currentPose.index} />
           <div className="stage-feedback" aria-live="polite"><span className={match >= 72 ? 'feedback-dot feedback-good' : 'feedback-dot'} />{notice}</div>
           <button className="stage-fullscreen" type="button" aria-label="Toggle full screen" onClick={() => document.fullscreenElement ? document.exitFullscreen?.() : document.querySelector('.workout-stage')?.requestFullscreen?.()}><Maximize2 size={16} /></button>
           {cameraError && <div className="camera-error"><X size={15} />{cameraError}<button type="button" onClick={startCamera}>RETRY</button></div>}
@@ -336,10 +347,10 @@ export function WorkoutLivePage() {
       </section>
 
       <aside className="workout-score-panel">
-        <div className="score-card"><div className="score-header"><span>POSES</span><b>{completed}<small> / 10</small></b></div><div className="score-divider" /><div className="score-header score-points"><span>SCORE</span><b>{score.toLocaleString()}</b></div><div className="pose-progress"><i style={{ width: `${completed * 10}%` }} /></div></div>
-        <div className="pose-list-header"><span><Dumbbell size={16} /> POSE SEQUENCE</span><small>{completed}/10</small></div>
-        <div className="pose-card-grid">{POSES.map((pose, i) => <button type="button" key={pose.name} aria-label={`${pose.name}. ${pose.hint}`} title={pose.hint} className={`pose-card pose-tone-${i % 5} ${i === selectedPose ? 'selected' : ''} ${i < completed ? 'done' : ''}`} onClick={() => { setSelectedPose(i); holdRef.current = 0; setHold(0); }}><span className="pose-card-glyph">{pose.icon}</span><small>{pose.name}</small>{i < completed && <Check className="pose-card-check" size={12} />}</button>)}</div>
-        <div className="workout-score-footer"><Trophy size={19} /><div><b>{completed === 10 ? 'CHALLENGE COMPLETE' : completed ? 'KEEP GOING' : 'READY WHEN YOU ARE'}</b><small>{completed === 10 ? 'Perfect run!' : 'Hold a match for 2 seconds'}</small></div></div>
+        <div className="score-card"><div className="score-header"><span>POSES</span><b>{completed}<small> / {challengeLength}</small></b></div><div className="score-divider" /><div className="score-header score-points"><span>SCORE</span><b>{score.toLocaleString()}</b></div><div className="pose-progress"><i style={{ width: `${completed / challengeLength * 100}%` }} /></div></div>
+        <div className="pose-list-header"><span><Dumbbell size={16} /> POSE SEQUENCE</span><small>{completed}/{challengeLength}</small></div>
+        <div className="pose-card-grid">{activePoses.map(({ pose, index }, i) => <button type="button" key={`${pose.name}-${index}`} aria-label={`${pose.name}. ${pose.hint}`} title={pose.hint} className={`pose-card pose-tone-${i % 5} ${i === selectedPose ? 'selected' : ''} ${i < completed ? 'done' : ''}`} onClick={() => { setSelectedPose(i); holdRef.current = 0; setHold(0); }}><span className="pose-card-glyph">{pose.icon}</span><small>{pose.name}</small>{i < completed && <Check className="pose-card-check" size={12} />}</button>)}</div>
+        <div className="workout-score-footer"><Trophy size={19} /><div><b>{completed === challengeLength ? 'TASK COMPLETE' : completed ? 'KEEP GOING' : 'READY WHEN YOU ARE'}</b><small>{completed === challengeLength ? 'Great work!' : 'Hold a match for 2 seconds'}</small></div></div>
       </aside>
     </section>
 

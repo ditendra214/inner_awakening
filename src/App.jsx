@@ -35,7 +35,14 @@ const SubPageWrapper = ({ children }) => (
 );
 
 const GameClientViewport = () => {
-  const [currentPage, setCurrentPage] = useState(navigationManager.getCurrentPage() || 'lobby');
+  const [currentPage, setCurrentPage] = useState(() => {
+    const task = new URLSearchParams(window.location.search).get('task');
+    if (task) {
+      navigationManager.openPage('workout-live', { task: task.toUpperCase() });
+      return 'workout-live';
+    }
+    return navigationManager.getCurrentPage() || 'lobby';
+  });
   const [canGoBack, setCanGoBack] = useState(navigationManager.canGoBack());
   const { profile, setProfile } = useGame();
   const [forceShowOnboarding, setForceShowOnboarding] = useState(false);

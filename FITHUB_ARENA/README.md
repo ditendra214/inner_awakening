@@ -16,13 +16,14 @@ Project folder: `C:\Users\DURGA ANU SWARUPA\Desktop\INNER AWAKENING\FITHUB_ARENA
 ## Lobby controls
 
 - The lobby HUD follows the reference composition: player and level card, resource chips, top utility tabs, left arena menu, online friends and leaderboard, center athlete stage, step progress, and a highlighted **START WORKOUT** action. The main action has a subtle idle pulse; buttons and overlays use short hover/press and open/close motion.
+- **START WORKOUT** opens today's two-part body split from the Daily Missions panel. The weekly rotation covers Legs, Hands/Wrists, Arms/Shoulders, and Core. Starting a task opens a matching camera training bay in Godot and launches the existing browser pose tracker directly on that body-area challenge.
 - Drag with the left mouse button to orbit the camera.
 - Use the mouse wheel or the **ZOOM** buttons to change distance. The default framing keeps the athlete prominent while leaving room for the arena, and the athlete showcase moves closer for a clearer preview.
 - Press **R** or **RESET CAMERA** to restore the default view.
 - On touch screens, drag to orbit.
 - Choose **ATHLETE** in the top bar to open the character showcase. Preview Remy or Ch02, choose Default, Neon Athlete, or Arena Champion, rotate with the arrows or by dragging, zoom, and confirm or cancel.
 - Choose **EVENTS** in the left menu to browse three sample challenges, rewards, and progress. Use Previous/Next to cycle, Track Event to pin the current challenge for this session, or Close/**Escape** to return to the lobby.
-- Choose **MISSIONS** in the left menu to switch between sample Daily and Weekly goals, review progress and XP rewards, and track or untrack goals for this session. Close or press **Escape** to return.
+- Choose **MISSIONS** in the left menu to see today's two body-area tasks or switch to sample Weekly goals. Daily cards list the movement circuit and session target. Starting one opens its matching pose challenge in the browser tracker.
 - Choose **INVENTORY** in the left menu to filter six sample items by All, Equipment, or Boosts, inspect rarity and descriptions, and equip or unequip items for the current session. The locker is a UI demo; items do not affect the character or represent purchases. **UI MOTION: REDUCED** turns off UI button and panel movement for the current run.
 - Choose **LUCKY SPINS** for up to three free demonstration spins. Sample rewards are selected locally using the displayed odds. XP and coins are session totals; item drops increment copies on the matching Inventory entry. No purchase, ad, server, or permanent reward is involved.
 - Choose **SEASON PASS** to view five session-only levels at 0, 100, 250, 450, and 700 XP. XP from Lucky Spins updates the bar; the clearly labeled demo XP button helps preview thresholds. Claim each unlocked free reward once. Item and coin rewards update their existing session counts.
@@ -34,6 +35,10 @@ The scene includes treadmills, squat racks, benches, dumbbell stands, twin anima
 Appearance previews use duplicated surface materials, preserving the imported GLBs and their textures. Remy’s top, bottoms, and shoes receive the palette change; Ch02’s source combines more of the body into one material, so its preset tint is deliberately softer. Confirmed appearance choices are stored separately for Remy and Ch02 in `user://fithub_arena.cfg`.
 
 The Events and Missions overlays use local sample data only; they animate in and out without replacing the 3D lobby. Tracking stays in memory for the current session and does not contact a server or persist a challenge.
+
+### Live pose tracker handoff
+
+The Godot 4.8 Windows build opens the camera tracking screen in the browser because Godot's built-in `CameraServer` currently has no Windows camera feeds. Keep the React app running from the repository root (`npm install`, then `npm run dev`); it serves at `http://127.0.0.1:5173`. From the Godot lobby, choose **START WORKOUT** → choose either Daily task → **START TASK**. The browser opens directly to that task. Press **ENABLE CAMERA** in the browser and allow camera access when prompted. The browser analyzes video locally and requests video only; use **END SESSION** before closing the tracker to stop the camera. The game displays the corresponding guide and movement list while the browser handles camera permission and live pose matching.
 
 The Inventory overlay also uses local sample data. Equipping is session-only and does not modify character meshes. See [UI motion research](docs/ui_motion_research.md) for the interaction and accessibility references behind the short feedback animations and reduced-motion control.
 

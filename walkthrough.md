@@ -89,4 +89,6 @@ The lobby's **START WORKOUT** action opens `src/views/WorkoutLivePage.jsx`, a ca
 
 Pose landmarks are processed by the MediaPipe Tasks Vision browser package. Video is not uploaded or saved by this feature. The engine and pose model are loaded from jsDelivr and Google Storage, respectively, and the SDK may send basic usage/performance metrics. Optional pose snapshots are held temporarily in page memory; the user must choose **DOWNLOAD PHOTO** to save one, or **DELETE PHOTO** to discard it. Camera tracks are stopped when the session ends, completes, or the user leaves the workout page.
 
+The Godot Windows lobby routes its daily **LEGS**, **HANDS**, **ARMS**, or **CORE** task into this page with `/?task=legs` (or the selected body area). The page opens directly to the matching four-pose sequence. Keep `npm run dev` running at `127.0.0.1:5173` when launching a task from Godot.
+
 The match score is a lightweight gameplay pose similarity signal, not medical or exercise-form advice. Camera permission and live tracking need to be checked in a browser with a camera; no camera frames are captured during project build validation.

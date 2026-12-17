@@ -28,6 +28,16 @@ const MISSION_GROUPS := {
 		{"title": "CONSISTENCY CORE", "description": "Complete three training sessions this week.", "detail": "2 / 3 SESSIONS", "reward": "+750 XP", "progress": 0.67, "accent": Color("a879ff")}
 	]
 }
+const DAILY_BODY_SPLITS := [
+	["LEGS", "CORE"], ["ARMS", "HANDS"], ["LEGS", "ARMS"], ["HANDS", "CORE"],
+	["LEGS", "HANDS"], ["ARMS", "CORE"], ["LEGS", "CORE"]
+]
+const BODY_WORKOUTS := {
+	"LEGS": {"icon": "◉", "subtitle": "LOWER BODY  /  STRENGTH", "moves": "SQUATS  ·  REVERSE LUNGES  ·  CALF RAISES", "target": "3 ROUNDS  ·  8 MIN"},
+	"HANDS": {"icon": "✦", "subtitle": "HANDS & WRISTS  /  MOBILITY", "moves": "WRIST CIRCLES  ·  PALM PRESSES  ·  FINGER OPENS", "target": "3 ROUNDS  ·  6 MIN"},
+	"ARMS": {"icon": "⬡", "subtitle": "ARMS & SHOULDERS  /  STRENGTH", "moves": "ARM CIRCLES  ·  WALL PUSH-UPS  ·  OVERHEAD REACH", "target": "3 ROUNDS  ·  8 MIN"},
+	"CORE": {"icon": "✣", "subtitle": "CORE BODY  /  STABILITY", "moves": "STANDING KNEE DRIVES  ·  SIDE REACHES  ·  BRACE HOLDS", "target": "3 ROUNDS  ·  7 MIN"}
+}
 const INVENTORY_ITEMS := [
 	{"id": "power_gloves", "name": "POWER GLOVES", "category": "EQUIPMENT", "rarity": "RARE", "icon": "◈", "description": "Reinforced training gloves tuned for high-intensity arena circuits.", "accent": Color("11c9f4")},
 	{"id": "neon_shoes", "name": "NEON SHOES", "category": "EQUIPMENT", "rarity": "EPIC", "icon": "»", "description": "Lightweight runners with a bright energy-trail finish.", "accent": Color("b57cff")},
@@ -106,6 +116,36 @@ class RewardWheel extends Control:
 		if _font != null:
 			draw_string(_font, center + Vector2(-18.0, 4.0), "SPIN", HORIZONTAL_ALIGNMENT_CENTER, 36.0, 11, Color("f7fdff"))
 
+
+class WorkoutPoseGuide extends Control:
+	var body_part := "LEGS"
+	var _glow := Color("f14dff")
+
+	func _draw() -> void:
+		var unit := minf(size.x, size.y)
+		var center_x := size.x * 0.5
+		var head := Vector2(center_x, size.y * 0.17)
+		var shoulder := Vector2(center_x, size.y * 0.32)
+		var hip := Vector2(center_x, size.y * (0.56 if body_part == "LEGS" else 0.53))
+		var left_hand := Vector2(size.x * 0.13, size.y * (0.37 if body_part != "CORE" else 0.22))
+		var right_hand := Vector2(size.x * 0.87, size.y * (0.37 if body_part != "CORE" else 0.37))
+		if body_part in ["ARMS", "HANDS"]:
+			left_hand = Vector2(size.x * 0.34, size.y * 0.13)
+			right_hand = Vector2(size.x * 0.66, size.y * 0.13)
+		var left_elbow := (shoulder + left_hand) * 0.52
+		var right_elbow := (shoulder + right_hand) * 0.52
+		var left_knee := Vector2(size.x * (0.39 if body_part == "LEGS" else 0.44), size.y * (0.73 if body_part == "LEGS" else 0.76))
+		var right_knee := Vector2(size.x * (0.61 if body_part == "LEGS" else 0.56), size.y * (0.73 if body_part == "LEGS" else 0.76))
+		var left_ankle := Vector2(size.x * 0.32, size.y * 0.94)
+		var right_ankle := Vector2(size.x * 0.68, size.y * 0.94)
+		var segments: Array = [[shoulder, hip], [shoulder, left_elbow], [left_elbow, left_hand], [shoulder, right_elbow], [right_elbow, right_hand], [hip, left_knee], [left_knee, left_ankle], [hip, right_knee], [right_knee, right_ankle]]
+		for segment in segments:
+			draw_line(segment[0], segment[1], Color(_glow, 0.25), maxf(8.0, unit * 0.025), true)
+			draw_line(segment[0], segment[1], _glow, maxf(2.0, unit * 0.008), true)
+		for joint in [head, shoulder, hip, left_elbow, right_elbow, left_knee, right_knee, left_hand, right_hand, left_ankle, right_ankle]:
+			draw_circle(joint, maxf(4.0, unit * 0.016), Color("ffffff"))
+			draw_arc(joint, maxf(5.0, unit * 0.022), 0.0, TAU, 24, _glow, 2.0, true)
+
 var _camera: Camera3D
 var _platform: Node3D
 var _orbit_rings: Array[Node3D] = []
@@ -160,10 +200,22 @@ var _missions_list: VBoxContainer
 var _missions_daily_button: Button
 var _missions_weekly_button: Button
 var _missions_summary: Label
+var _missions_footer: Label
 var _missions_period := "DAILY"
 var _mission_track_buttons: Array[Button] = []
 var _mission_track_keys: Array[String] = []
 var _tracked_missions: Dictionary = {}
+var _daily_task_buttons: Array[Button] = []
+var _today_body_parts: Array = []
+var _active_body_task := "LEGS"
+var _workout_overlay: Control
+var _workout_panel: Control
+var _workout_title: Label
+var _workout_subtitle: Label
+var _workout_status: Label
+var _workout_camera_view: Control
+var _workout_timer_label: Label
+var _workout_score_label: Label
 var _inventory_overlay: Control
 var _inventory_panel: Control
 var _inventory_grid: GridContainer
@@ -279,7 +331,9 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_ESCAPE and is_instance_valid(_events_overlay) and _events_overlay.visible:
+		if event.keycode == KEY_ESCAPE and is_instance_valid(_workout_overlay) and _workout_overlay.visible:
+			_close_workout_session()
+		elif event.keycode == KEY_ESCAPE and is_instance_valid(_events_overlay) and _events_overlay.visible:
 			_close_events_panel()
 		elif event.keycode == KEY_ESCAPE and is_instance_valid(_inventory_overlay) and _inventory_overlay.visible:
 			_close_inventory_panel()
@@ -1098,7 +1152,7 @@ func _create_hud() -> void:
 	_start_button = _make_button("➤  START WORKOUT  »", true)
 	_start_button.custom_minimum_size = Vector2(224.0, 52.0)
 	_start_button.add_theme_font_size_override("font_size", 14)
-	_start_button.pressed.connect(_show_toast.bind("Workout session ready · let’s move!"))
+	_start_button.pressed.connect(_start_daily_workout)
 	footer_row.add_child(_start_button)
 
 	var camera_controls := HBoxContainer.new()
@@ -1149,6 +1203,7 @@ func _create_hud() -> void:
 	_build_spin_panel(root)
 	_build_pass_panel(root)
 	_build_rank_panel(root)
+	_build_workout_panel(root)
 
 
 func _build_inventory_panel(parent: Control) -> void:
@@ -2290,12 +2345,253 @@ func _build_missions_panel(parent: Control) -> void:
 	scroll.add_child(_missions_list)
 
 	var footer := Label.new()
-	footer.text = "SAMPLE MISSION DATA  ·  TRACKING IS SESSION-ONLY"
+	footer.text = "TODAY'S WORKOUT USES TWO BODY AREAS  ·  CAMERA STARTS WITH EACH TASK"
 	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	footer.add_theme_font_size_override("font_size", 9)
 	footer.add_theme_color_override("font_color", Color("6ca3c1"))
 	content.add_child(footer)
+	_missions_footer = footer
 	_set_mission_period("DAILY")
+
+
+func _start_daily_workout() -> void:
+	_set_mission_period("DAILY")
+	_open_missions_panel()
+
+
+func _get_today_body_parts() -> Array:
+	var date := Time.get_date_dict_from_system()
+	var day_index := maxi(0, int(date.get("day", 1)) - 1) % DAILY_BODY_SPLITS.size()
+	return DAILY_BODY_SPLITS[day_index]
+
+
+func _start_workout_task(body_part: String) -> void:
+	_active_body_task = body_part
+	_missions_overlay.visible = false
+	_workout_title.text = "%s  /  LIVE TASK" % body_part
+	_workout_subtitle.text = BODY_WORKOUTS[body_part]["subtitle"]
+	_workout_status.text = "OPENING THE %s POSE TRACKER IN YOUR BROWSER…" % body_part
+	_workout_timer_label.text = "TRACKER"
+	_workout_score_label.text = "4-POSE CHALLENGE"
+	_workout_overlay.visible = true
+	_workout_overlay.modulate.a = 1.0
+	_workout_panel.scale = Vector2.ONE
+	var guide := _workout_camera_view.get_node_or_null("PoseGuide") as WorkoutPoseGuide
+	if is_instance_valid(guide):
+		guide.body_part = body_part
+		guide.queue_redraw()
+	_open_browser_pose_tracker()
+
+
+func _open_browser_pose_tracker() -> void:
+	var task_query := _active_body_task.to_lower()
+	var tracker_url := "http://127.0.0.1:5173/?task=%s" % task_query
+	var result := OS.shell_open(tracker_url)
+	if result == OK:
+		_workout_status.text = "POSE TRACKER OPENED  ·  ALLOW CAMERA IN THE BROWSER, THEN PRESS ENABLE CAMERA"
+	else:
+		_workout_status.text = "START THE BROWSER APP FIRST, THEN RETRY THE CAMERA TRACKER"
+		_show_toast("Could not open the browser tracker")
+
+
+func _close_workout_session() -> void:
+	if is_instance_valid(_workout_overlay):
+		_transition_overlay("workout", _workout_overlay, _workout_panel, false)
+		_set_mission_period("DAILY")
+		_open_missions_panel()
+
+
+func _build_workout_panel(parent: Control) -> void:
+	_workout_overlay = Control.new()
+	_workout_overlay.name = "LiveWorkoutTask"
+	_workout_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_workout_overlay.visible = false
+	_workout_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	parent.add_child(_workout_overlay)
+	var dim := ColorRect.new()
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.003, 0.012, 0.034, 0.92)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	_workout_overlay.add_child(dim)
+	var panel := PanelContainer.new()
+	panel.anchor_left = 0.5
+	panel.anchor_right = 0.5
+	panel.anchor_top = 0.5
+	panel.anchor_bottom = 0.5
+	panel.offset_left = -500.0
+	panel.offset_right = 500.0
+	panel.offset_top = -320.0
+	panel.offset_bottom = 320.0
+	panel.custom_minimum_size = Vector2(1000.0, 640.0)
+	panel.pivot_offset = Vector2(500.0, 320.0)
+	panel.add_theme_stylebox_override("panel", _panel_style(Color("061629"), Color("a83bea")))
+	_workout_panel = panel
+	_workout_overlay.add_child(panel)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 8)
+	panel.add_child(content)
+	var header := HBoxContainer.new()
+	var brand := Label.new()
+	brand.text = "✦  CAMERA TRAINING BAY"
+	brand.add_theme_font_size_override("font_size", 19)
+	brand.add_theme_color_override("font_color", Color("f0a2ff"))
+	brand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	brand.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	header.add_child(brand)
+	_workout_timer_label = Label.new()
+	_workout_timer_label.text = "LIVE"
+	_workout_timer_label.custom_minimum_size.x = 90.0
+	_workout_timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_workout_timer_label.add_theme_font_size_override("font_size", 20)
+	_workout_timer_label.add_theme_color_override("font_color", Color("ff63ef"))
+	header.add_child(_workout_timer_label)
+	var close := _make_button("✕  CLOSE", false)
+	close.custom_minimum_size = Vector2(102.0, 34.0)
+	close.pressed.connect(_close_workout_session)
+	header.add_child(close)
+	content.add_child(header)
+	_workout_title = Label.new()
+	_workout_title.text = "LEGS  /  LIVE TASK"
+	_workout_title.add_theme_font_size_override("font_size", 14)
+	_workout_title.add_theme_color_override("font_color", Color("e8faff"))
+	content.add_child(_workout_title)
+	_workout_subtitle = Label.new()
+	_workout_subtitle.text = "LOWER BODY  /  STRENGTH"
+	_workout_subtitle.add_theme_font_size_override("font_size", 10)
+	_workout_subtitle.add_theme_color_override("font_color", Color("83def5"))
+	content.add_child(_workout_subtitle)
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override("separation", 10)
+	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content.add_child(columns)
+	var stage := PanelContainer.new()
+	stage.custom_minimum_size = Vector2(650.0, 405.0)
+	stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	stage.add_theme_stylebox_override("panel", _panel_style(Color("050c1b"), Color("b341e2")))
+	columns.add_child(stage)
+	var stage_layout := VBoxContainer.new()
+	stage_layout.add_theme_constant_override("separation", 4)
+	stage.add_child(stage_layout)
+	_workout_camera_view = CenterContainer.new()
+	_workout_camera_view.name = "PoseGuideHost"
+	_workout_camera_view.custom_minimum_size = Vector2(600.0, 340.0)
+	_workout_camera_view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_workout_camera_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	stage_layout.add_child(_workout_camera_view)
+	var guide := WorkoutPoseGuide.new()
+	guide.name = "PoseGuide"
+	guide.body_part = _active_body_task
+	guide.custom_minimum_size = Vector2(220.0, 260.0)
+	guide.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	guide.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_workout_camera_view.add_child(guide)
+	var camera_hint := Label.new()
+	camera_hint.text = "LIVE CAMERA + POSE DETECTION RUN IN THE BROWSER TRACKER"
+	camera_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	camera_hint.add_theme_font_size_override("font_size", 9)
+	camera_hint.add_theme_color_override("font_color", Color("78d9f4"))
+	stage_layout.add_child(camera_hint)
+	var side := VBoxContainer.new()
+	side.custom_minimum_size.x = 290.0
+	side.add_theme_constant_override("separation", 10)
+	columns.add_child(side)
+	var pose_card := PanelContainer.new()
+	pose_card.add_theme_stylebox_override("panel", _panel_style(Color("091c32"), Color("208ac1")))
+	side.add_child(pose_card)
+	var pose_info := VBoxContainer.new()
+	pose_info.add_theme_constant_override("separation", 8)
+	pose_card.add_child(pose_info)
+	var focus_heading := Label.new()
+	focus_heading.text = "TODAY'S FOCUS"
+	focus_heading.add_theme_font_size_override("font_size", 10)
+	focus_heading.add_theme_color_override("font_color", Color("78d9f4"))
+	pose_info.add_child(focus_heading)
+	var moves := Label.new()
+	moves.text = BODY_WORKOUTS[_active_body_task]["moves"]
+	moves.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	moves.add_theme_font_size_override("font_size", 11)
+	moves.add_theme_color_override("font_color", Color("e9f8ff"))
+	pose_info.add_child(moves)
+	_workout_score_label = Label.new()
+	_workout_score_label.text = "4-POSE CHALLENGE"
+	_workout_score_label.add_theme_font_size_override("font_size", 14)
+	_workout_score_label.add_theme_color_override("font_color", Color("ffda4f"))
+	pose_info.add_child(_workout_score_label)
+	var privacy := Label.new()
+	privacy.text = "CAMERA IS OFF IN GODOT. START THE TRACKER TO ENABLE CAMERA PERMISSION AND LIVE POSE MATCHING."
+	privacy.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	privacy.add_theme_font_size_override("font_size", 9)
+	privacy.add_theme_color_override("font_color", Color("a7b9c9"))
+	side.add_child(privacy)
+	_workout_status = Label.new()
+	_workout_status.text = "START THE BROWSER APP, THEN OPEN THE CAMERA TRACKER."
+	_workout_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_workout_status.add_theme_font_size_override("font_size", 10)
+	_workout_status.add_theme_color_override("font_color", Color("79e9ff"))
+	side.add_child(_workout_status)
+	var actions := HBoxContainer.new()
+	actions.add_theme_constant_override("separation", 8)
+	content.add_child(actions)
+	var open_tracker := _make_button("▣  OPEN LIVE CAMERA TRACKER", true)
+	open_tracker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	open_tracker.custom_minimum_size.y = 44.0
+	open_tracker.add_theme_font_size_override("font_size", 12)
+	open_tracker.pressed.connect(_open_browser_pose_tracker)
+	actions.add_child(open_tracker)
+	var back_to_tasks := _make_button("←  BACK TO TASKS", false)
+	back_to_tasks.custom_minimum_size = Vector2(190.0, 44.0)
+	back_to_tasks.pressed.connect(_close_workout_session)
+	actions.add_child(back_to_tasks)
+
+
+func _build_daily_body_cards() -> void:
+	_today_body_parts = _get_today_body_parts()
+	_missions_summary.text = "TODAY'S FOCUS  /  %s  +  %s  /  TWO TARGETED SESSIONS" % [_today_body_parts[0], _today_body_parts[1]]
+	_missions_footer.text = "CHOOSE EITHER FOCUS  ·  CAMERA TRACKING OPENS WHEN A TASK STARTS"
+	for part_index in range(_today_body_parts.size()):
+		var body_part: String = _today_body_parts[part_index]
+		var task: Dictionary = BODY_WORKOUTS[body_part]
+		var accent := Color("11c9f4") if part_index == 0 else Color("ffba33")
+		var card := PanelContainer.new()
+		card.custom_minimum_size.y = 132.0
+		card.add_theme_stylebox_override("panel", _panel_style(Color(0.018, 0.065, 0.115, 0.98), accent.darkened(0.2)))
+		_missions_list.add_child(card)
+		var layout := VBoxContainer.new()
+		layout.add_theme_constant_override("separation", 4)
+		card.add_child(layout)
+		var top_row := HBoxContainer.new()
+		var title := Label.new()
+		title.text = "%s   %s" % [task["icon"], body_part]
+		title.add_theme_font_size_override("font_size", 17)
+		title.add_theme_color_override("font_color", accent.lightened(0.35))
+		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		top_row.add_child(title)
+		var target := Label.new()
+		target.text = task["target"]
+		target.add_theme_font_size_override("font_size", 10)
+		target.add_theme_color_override("font_color", Color("ecfaff"))
+		target.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		top_row.add_child(target)
+		layout.add_child(top_row)
+		var subtitle := Label.new()
+		subtitle.text = task["subtitle"]
+		subtitle.add_theme_font_size_override("font_size", 9)
+		subtitle.add_theme_color_override("font_color", Color("88dff8"))
+		layout.add_child(subtitle)
+		var moves := Label.new()
+		moves.text = task["moves"]
+		moves.add_theme_font_size_override("font_size", 10)
+		moves.add_theme_color_override("font_color", Color("c4dce9"))
+		moves.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		layout.add_child(moves)
+		var start := _make_button("▶  START %s TASK" % body_part, part_index == 0)
+		start.custom_minimum_size = Vector2(0.0, 36.0)
+		start.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		start.add_theme_font_size_override("font_size", 11)
+		start.pressed.connect(_start_workout_task.bind(body_part))
+		layout.add_child(start)
+		_daily_task_buttons.append(start)
 
 
 func _open_missions_panel() -> void:
@@ -2312,7 +2608,8 @@ func _set_mission_period(period: String) -> void:
 	_missions_period = "WEEKLY" if period == "WEEKLY" else "DAILY"
 	_set_button_highlight(_missions_daily_button, _missions_period == "DAILY")
 	_set_button_highlight(_missions_weekly_button, _missions_period == "WEEKLY")
-	_missions_summary.text = "%s MISSIONS  /  SAMPLE OBJECTIVES FOR YOUR NEXT SESSION" % _missions_period
+	if _missions_period == "WEEKLY":
+		_missions_summary.text = "WEEKLY MISSIONS  /  SAMPLE OBJECTIVES FOR YOUR NEXT SESSION"
 	_update_mission_cards()
 
 
@@ -2324,6 +2621,11 @@ func _update_mission_cards() -> void:
 		child.queue_free()
 	_mission_track_buttons.clear()
 	_mission_track_keys.clear()
+	_daily_task_buttons.clear()
+	if _missions_period == "DAILY":
+		_build_daily_body_cards()
+		return
+	_missions_footer.text = "SAMPLE MISSION DATA  ·  TRACKING IS SESSION-ONLY"
 	var missions: Array = MISSION_GROUPS[_missions_period]
 	for index in range(missions.size()):
 		var mission: Dictionary = missions[index]
