@@ -82,8 +82,20 @@ export const RankView = () => {
       {/* ========================================================================= */}
       <header className="relative z-30 h-14 px-4 md:px-6 border-b border-amber-500/20 bg-[#060914]/90 backdrop-blur-md flex items-center justify-between">
         
-        {/* Left: Original Fitness Brand Identity */}
+        {/* Left: Back Button (when navigated from Lobby) & Fitness Brand Identity */}
         <div className="flex items-center space-x-3">
+          {navigationManager.canGoBack() && (
+            <button
+              onClick={() => {
+                sound.playClick();
+                navigationManager.goBack();
+              }}
+              className="px-2.5 py-1 rounded-xl bg-slate-900/90 hover:bg-amber-500/20 text-slate-300 hover:text-amber-300 border border-slate-700/70 hover:border-amber-400 font-cyber text-[10px] font-bold uppercase tracking-wider transition-all"
+              title="Back to Lobby"
+            >
+              ← LOBBY
+            </button>
+          )}
           <div className="flex items-center space-x-2 bg-gradient-to-r from-amber-500/20 to-transparent px-3 py-1 rounded-xl border-l-2 border-amber-400">
             <Dumbbell className="text-amber-400 w-4 h-4" />
             <span className="font-cyber font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 uppercase text-xs md:text-sm">

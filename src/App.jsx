@@ -2,17 +2,39 @@ import React, { useState, useEffect } from 'react';
 import { GameProvider, useGame } from './context/GameContext';
 import { navigationManager } from './services/navigationManager';
 
+import { GameLobbyView } from './views/GameLobbyView';
 import { RankView } from './views/RankView';
 import { InventoryPage } from './views/InventoryPage';
 import { ArtifactGearPage } from './views/ArtifactGearPage';
 import { UpgradeArtifactPage } from './views/UpgradeArtifactPage';
 import { RankArenaPage } from './views/RankArenaPage';
+import { VaultPage } from './views/VaultPage';
+import { LuckySpinsPage } from './views/LuckySpinsPage';
+import { PassPage } from './views/PassPage';
+import { ResearchPage } from './views/ResearchPage';
 import { ProfileView } from './views/ProfileView';
+import { PlayView } from './views/PlayView';
+import { WorldView } from './views/WorldView';
+import { NotificationsView } from './views/NotificationsView';
 import { NotificationModal } from './components/NotificationModal';
 import { OnboardingModal } from './components/OnboardingModal';
 
+const SubPageWrapper = ({ children }) => (
+  <div className="w-full h-full overflow-y-auto bg-[#05070e] p-4">
+    <div className="max-w-5xl mx-auto">
+      <button
+        onClick={() => navigationManager.goBack()}
+        className="mb-4 px-4 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-300 hover:text-amber-300 hover:border-amber-500/60 font-cyber text-xs font-bold uppercase transition-colors"
+      >
+        ← BACK TO LOBBY
+      </button>
+      {children}
+    </div>
+  </div>
+);
+
 const GameClientViewport = () => {
-  const [currentPage, setCurrentPage] = useState(navigationManager.getCurrentPage() || 'rank');
+  const [currentPage, setCurrentPage] = useState(navigationManager.getCurrentPage() || 'lobby');
   const [canGoBack, setCanGoBack] = useState(navigationManager.canGoBack());
   const { profile, setProfile } = useGame();
   const [forceShowOnboarding, setForceShowOnboarding] = useState(false);
@@ -36,7 +58,11 @@ const GameClientViewport = () => {
       
       {/* Active Screen Router */}
       <main className="w-full h-full flex-1 relative overflow-hidden">
-        {(currentPage === 'rank' || currentPage === 'lobby') && (
+        {currentPage === 'lobby' && (
+          <GameLobbyView />
+        )}
+
+        {currentPage === 'rank' && (
           <RankView />
         )}
 
@@ -56,18 +82,44 @@ const GameClientViewport = () => {
           <RankArenaPage />
         )}
 
+        {currentPage === 'vault' && (
+          <VaultPage />
+        )}
+
+        {currentPage === 'lucky-spins' && (
+          <LuckySpinsPage />
+        )}
+
+        {currentPage === 'pass' && (
+          <PassPage />
+        )}
+
+        {currentPage === 'research' && (
+          <ResearchPage />
+        )}
+
+        {currentPage === 'missions' && (
+          <SubPageWrapper>
+            <PlayView />
+          </SubPageWrapper>
+        )}
+
+        {currentPage === 'events' && (
+          <SubPageWrapper>
+            <WorldView />
+          </SubPageWrapper>
+        )}
+
+        {currentPage === 'notifications' && (
+          <SubPageWrapper>
+            <NotificationsView setActiveTab={() => navigationManager.goBack()} />
+          </SubPageWrapper>
+        )}
+
         {currentPage === 'profile' && (
-          <div className="w-full h-full overflow-y-auto bg-[#05070e] p-4">
-            <div className="max-w-5xl mx-auto">
-              <button
-                onClick={() => navigationManager.goBack()}
-                className="mb-4 px-4 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-300 font-cyber text-xs font-bold uppercase"
-              >
-                ← BACK TO LOBBY
-              </button>
-              <ProfileView onOpenOnboarding={handleOpenOnboarding} initialSubTab="stats" />
-            </div>
-          </div>
+          <SubPageWrapper>
+            <ProfileView onOpenOnboarding={handleOpenOnboarding} initialSubTab="stats" />
+          </SubPageWrapper>
         )}
       </main>
 

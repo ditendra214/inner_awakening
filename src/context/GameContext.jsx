@@ -9,6 +9,7 @@ import {
   getItemById,
   isItemOwned 
 } from '../data/itemDatabase';
+import { validateStepEntry, calculateStepRewards } from '../utils/fitnessAntiCheat';
 
 const GameContext = createContext();
 
@@ -775,6 +776,90 @@ export const GameProvider = ({ children }) => {
     localStorage.setItem('ia_display_rank_lobby', displayRankInLobby.toString());
   }, [displayRankInLobby]);
 
+  // --- PDF SPEC PROGRESSION, FITNESS & ACCESSIBILITY STATE ---
+  const [dailySteps, setDailySteps] = useState(() => {
+    const saved = localStorage.getItem('ia_daily_steps');
+    return saved ? parseInt(saved, 10) : 3200;
+  });
+  const [stepGoal, setStepGoal] = useState(() => {
+    const saved = localStorage.getItem('ia_step_goal');
+    return saved ? parseInt(saved, 10) : 8000;
+  });
+  const [totalSteps, setTotalSteps] = useState(() => {
+    const saved = localStorage.getItem('ia_total_steps');
+    return saved ? parseInt(saved, 10) : 48200;
+  });
+  const [recentStepLogs, setRecentStepLogs] = useState([]);
+
+  const [reduceMotion, setReduceMotion] = useState(() => localStorage.getItem('ia_reduce_motion') === 'true');
+  const [audioCaptions, setAudioCaptions] = useState(() => localStorage.getItem('ia_audio_captions') !== 'false');
+
+  const [passXp, setPassXp] = useState(() => {
+    const saved = localStorage.getItem('ia_pass_xp');
+    return saved ? parseInt(saved, 10) : 420;
+  });
+  const [premiumPassOwned, setPremiumPassOwned] = useState(() => localStorage.getItem('ia_premium_pass') === 'true');
+  const [claimedPassLevels, setClaimedPassLevels] = useState(() => {
+    const saved = localStorage.getItem('ia_claimed_pass');
+    return saved ? JSON.parse(saved) : [];
+  });
+
+  const [unclaimedVaultRewards, setUnclaimedVaultRewards] = useState(() => {
+    const saved = localStorage.getItem('ia_vault_rewards');
+    return saved ? JSON.parse(saved) : [
+      { id: 'vr_1', title: 'Daily Awakening Bonus', source: 'Login Streak', coins: 150, crystals: 10, xp: 120 },
+      { id: 'vr_2', title: '3,000 Steps Milestone', source: 'Step Tracker', coins: 100, crystals: 5, xp: 150 }
+    ];
+  });
+  const [vaultChests, setVaultChests] = useState(() => {
+    const saved = localStorage.getItem('ia_vault_chests');
+    return saved ? JSON.parse(saved) : [
+      { id: 'chest_1', name: 'Fitness Supply Chest', rarity: 'RARE', count: 2 },
+      { id: 'chest_2', name: 'Monarch Relic Box', rarity: 'LEGENDARY', count: 1 }
+    ];
+  });
+
+  const [researchPoints, setResearchPoints] = useState(() => {
+    const saved = localStorage.getItem('ia_research_points');
+    return saved ? parseInt(saved, 10) : 6;
+  });
+  const [unlockedResearchNodes, setUnlockedResearchNodes] = useState(() => {
+    const saved = localStorage.getItem('ia_research_nodes');
+    return saved ? JSON.parse(saved) : ['res_core'];
+  });
+
+  const [freeSpinReadyAt, setFreeSpinReadyAt] = useState(() => {
+    const saved = localStorage.getItem('ia_free_spin_at');
+    return saved ? parseInt(saved, 10) : 0;
+  });
+  const [pityCounter, setPityCounter] = useState(() => {
+    const saved = localStorage.getItem('ia_spin_pity');
+    return saved ? parseInt(saved, 10) : 3;
+  });
+  const [spinHistory, setSpinHistory] = useState(() => {
+    const saved = localStorage.getItem('ia_spin_history');
+    return saved ? JSON.parse(saved) : [
+      { id: 'sh_1', prize: '150 FitCoins', time: '2m ago' },
+      { id: 'sh_2', prize: '25 Blue Crystals', time: '14m ago' }
+    ];
+  });
+
+  useEffect(() => { localStorage.setItem('ia_daily_steps', dailySteps.toString()); }, [dailySteps]);
+  useEffect(() => { localStorage.setItem('ia_step_goal', stepGoal.toString()); }, [stepGoal]);
+  useEffect(() => { localStorage.setItem('ia_total_steps', totalSteps.toString()); }, [totalSteps]);
+  useEffect(() => { localStorage.setItem('ia_reduce_motion', reduceMotion.toString()); }, [reduceMotion]);
+  useEffect(() => { localStorage.setItem('ia_audio_captions', audioCaptions.toString()); }, [audioCaptions]);
+  useEffect(() => { localStorage.setItem('ia_pass_xp', passXp.toString()); }, [passXp]);
+  useEffect(() => { localStorage.setItem('ia_premium_pass', premiumPassOwned.toString()); }, [premiumPassOwned]);
+  useEffect(() => { localStorage.setItem('ia_claimed_pass', JSON.stringify(claimedPassLevels)); }, [claimedPassLevels]);
+  useEffect(() => { localStorage.setItem('ia_vault_rewards', JSON.stringify(unclaimedVaultRewards)); }, [unclaimedVaultRewards]);
+  useEffect(() => { localStorage.setItem('ia_vault_chests', JSON.stringify(vaultChests)); }, [vaultChests]);
+  useEffect(() => { localStorage.setItem('ia_research_points', researchPoints.toString()); }, [researchPoints]);
+  useEffect(() => { localStorage.setItem('ia_research_nodes', JSON.stringify(unlockedResearchNodes)); }, [unlockedResearchNodes]);
+  useEffect(() => { localStorage.setItem('ia_free_spin_at', freeSpinReadyAt.toString()); }, [freeSpinReadyAt]);
+  useEffect(() => { localStorage.setItem('ia_spin_pity', pityCounter.toString()); }, [pityCounter]);
+  useEffect(() => { localStorage.setItem('ia_spin_history', JSON.stringify(spinHistory)); }, [spinHistory]);
+
   // Audio handlers
   const toggleSound = () => {
     const next = !soundMuted;
@@ -1205,6 +1290,123 @@ export const GameProvider = ({ children }) => {
     setMissions(prev => [newQuest, ...prev]);
   };
 
+  // --- PDF SPEC PROGRESSION ACTIONS ---
+  const logValidatedSteps = (steps, durationMinutes = null) => {
+    const check = validateStepEntry({ steps, durationMinutes, recentLogs: recentStepLogs });
+    if (!check.valid) {
+      return { success: false, message: check.reason, code: check.code };
+    }
+    const stepXpBonusPct = unlockedResearchNodes.includes('res_step_xp') ? 10 : 0;
+    const rewards = calculateStepRewards(check.steps, {
+      currentSteps: dailySteps,
+      stepGoal,
+      stepXpBonusPct
+    });
+
+    setRecentStepLogs(prev => [{ steps: check.steps, timestamp: Date.now() }, ...prev.slice(0, 9)]);
+    setDailySteps(prev => prev + check.steps);
+    setTotalSteps(prev => prev + check.steps);
+    setPassXp(prev => prev + rewards.passXp);
+    addXP(rewards.xp);
+    addFitCoins(rewards.coins);
+    logActivity(check.steps, durationMinutes || Math.max(1, Math.round(check.steps / 100)));
+
+    return {
+      success: true,
+      steps: check.steps,
+      rewards,
+      message: rewards.crossedGoal
+        ? `Goal Reached! +${rewards.xp} XP & +${rewards.coins} FitCoins (Goal Bonus included!)`
+        : `Logged ${check.steps.toLocaleString()} steps → +${rewards.xp} XP & +${rewards.coins} FitCoins`
+    };
+  };
+
+  const unlockResearchNode = (nodeId, cost) => {
+    if (unlockedResearchNodes.includes(nodeId)) return { success: false, message: 'Already unlocked.' };
+    if (researchPoints < cost) return { success: false, message: `Need ${cost} Research Points.` };
+    setResearchPoints(prev => prev - cost);
+    setUnlockedResearchNodes(prev => [...prev, nodeId]);
+    sound.playLevelUp();
+    return { success: true, message: 'Research unlocked!' };
+  };
+
+  const respecResearch = (refundPoints) => {
+    const respecCost = 200;
+    if (fitCoins < respecCost) return { success: false, message: 'Need 200 FitCoins to respec.' };
+    setFitCoins(prev => prev - respecCost);
+    setUnlockedResearchNodes(['res_core']);
+    setResearchPoints(prev => prev + refundPoints);
+    sound.playClick();
+    return { success: true, message: `Tree reset! Refunded ${refundPoints} Research Points.` };
+  };
+
+  const claimPassReward = (claimKey, reward) => {
+    if (claimedPassLevels.includes(claimKey)) return false;
+    setClaimedPassLevels(prev => [...prev, claimKey]);
+    if (reward.coins) addFitCoins(reward.coins);
+    if (reward.crystals) addBlueCrystals(reward.crystals);
+    if (reward.xp) addXP(reward.xp);
+    sound.playLevelUp();
+    return true;
+  };
+
+  const buyPremiumPass = (costCrystals = 250) => {
+    if (premiumPassOwned) return { success: false, message: 'Premium Pass already active.' };
+    if (blueCrystals < costCrystals) return { success: false, message: `Need ${costCrystals} Blue Crystals.` };
+    setBlueCrystals(prev => prev - costCrystals);
+    setPremiumPassOwned(true);
+    sound.playLevelUp();
+    return { success: true, message: 'Premium Season Pass unlocked!' };
+  };
+
+  const claimVaultReward = (rewardId) => {
+    const target = unclaimedVaultRewards.find(r => r.id === rewardId);
+    if (!target) return null;
+    setUnclaimedVaultRewards(prev => prev.filter(r => r.id !== rewardId));
+    if (target.coins) addFitCoins(target.coins);
+    if (target.crystals) addBlueCrystals(target.crystals);
+    if (target.xp) addXP(target.xp);
+    sound.playLevelUp();
+    return target;
+  };
+
+  const openVaultChest = (chestId) => {
+    const target = vaultChests.find(c => c.id === chestId && c.count > 0);
+    if (!target) return null;
+    setVaultChests(prev =>
+      prev.map(c => (c.id === chestId ? { ...c, count: c.count - 1 } : c)).filter(c => c.count > 0)
+    );
+    const isLeg = target.rarity === 'LEGENDARY';
+    const loot = {
+      coins: isLeg ? 450 : 180,
+      crystals: isLeg ? 40 : 15,
+      xp: isLeg ? 300 : 140
+    };
+    addFitCoins(loot.coins);
+    addBlueCrystals(loot.crystals);
+    addXP(loot.xp);
+    sound.playLevelUp();
+    return { chest: target, loot };
+  };
+
+  const recordSpinResult = (prize, { isFree = false, costCrystals = 0 } = {}) => {
+    if (!isFree && costCrystals > 0) {
+      if (blueCrystals < costCrystals) return false;
+      setBlueCrystals(prev => prev - costCrystals);
+    }
+    if (isFree) {
+      setFreeSpinReadyAt(Date.now() + 12 * 60 * 60 * 1000);
+    }
+    if (prize.coins) addFitCoins(prize.coins);
+    if (prize.crystals) addBlueCrystals(prize.crystals);
+    if (prize.xp) addXP(prize.xp);
+    if (prize.researchPoints) setResearchPoints(prev => prev + prize.researchPoints);
+
+    setPityCounter(prev => (prize.rarity === 'LEGENDARY' ? 0 : prev + 1));
+    setSpinHistory(prev => [{ id: `sh_${Date.now()}`, prize: prize.label, time: 'Just now' }, ...prev.slice(0, 7)]);
+    return true;
+  };
+
   return (
     <GameContext.Provider
       value={{
@@ -1280,7 +1482,34 @@ export const GameProvider = ({ children }) => {
         initializeNewAccount,
         restorePreviousSession,
         logoutPlayer,
-        logoutHunter: logoutPlayer
+        logoutHunter: logoutPlayer,
+        dailySteps,
+        stepGoal,
+        setStepGoal,
+        totalSteps,
+        logValidatedSteps,
+        reduceMotion,
+        setReduceMotion,
+        audioCaptions,
+        setAudioCaptions,
+        passXp,
+        setPassXp,
+        premiumPassOwned,
+        claimedPassLevels,
+        claimPassReward,
+        buyPremiumPass,
+        unclaimedVaultRewards,
+        vaultChests,
+        claimVaultReward,
+        openVaultChest,
+        researchPoints,
+        unlockedResearchNodes,
+        unlockResearchNode,
+        respecResearch,
+        freeSpinReadyAt,
+        pityCounter,
+        spinHistory,
+        recordSpinResult
       }}
     >
       {children}

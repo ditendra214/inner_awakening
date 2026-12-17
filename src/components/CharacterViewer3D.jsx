@@ -9,22 +9,32 @@ import {
 import { useGame } from '../context/GameContext';
 import { CharacterVisualCustomizer } from '../services/characterVisualCustomizer';
 import { generateFitnessClips } from '../utils/fitnessAnimations';
+import { attachFuturisticLobbyEnvironment } from '../utils/futuristicLobbyScene';
+import { attachCyberWarriorArmor } from '../utils/warriorArmorRig';
 
-// Only display Normal Man and Michelle
+// Display Cyber Warrior, Fitness Athlete, and Michelle Fit
 const AVAILABLE_MODELS = [
+  {
+    id: 'cyber_warrior',
+    name: 'Cyber Warrior',
+    icon: Shield,
+    path: '/assets/normal_man.glb',
+    armored: true,
+    preferredOrder: ['Idle', 'Walk', 'Run', 'Squat', 'JumpingJack', 'Victory', 'TPose']
+  },
   { 
     id: 'normal_man', 
     name: 'Fitness Athlete', 
     icon: User, 
     path: '/assets/normal_man.glb',
-    preferredOrder: ['Idle', 'Squat', 'JumpingJack', 'Victory', 'Run', 'Walk', 'TPose']
+    preferredOrder: ['Idle', 'Walk', 'Run', 'Squat', 'JumpingJack', 'Victory', 'TPose']
   },
   { 
     id: 'michelle', 
     name: 'Michelle Fit', 
     icon: Sparkles, 
     path: '/assets/Michelle.glb',
-    preferredOrder: ['Idle', 'Squat', 'JumpingJack', 'Victory', 'SambaDance', 'TPose']
+    preferredOrder: ['Idle', 'Walk', 'Run', 'Squat', 'JumpingJack', 'Victory', 'SambaDance', 'TPose']
   },
 ];
 
@@ -69,7 +79,13 @@ export const CharacterViewer3D = ({
   previewAnimation = null,
   celebrateRankUp = false,
   showTopBar = true,
-  showBottomBar = true
+  showBottomBar = true,
+  compact = false,
+  futuristicLobby = false,
+  cinematicCamera = false,
+  lobbyTelemetry = null,
+  onCharacterTap = null,
+  reduceMotion = false
 }) => {
   const mountRef = useRef(null);
   const { sound, playerEquipment } = useGame();
@@ -110,9 +126,11 @@ export const CharacterViewer3D = ({
   const actionsRef = useRef({});
   const activeActionRef = useRef(null);
   const animFrameIdRef = useRef(null);
+  const warriorArmorCleanupRef = useRef(null);
 
   // Drag Orbit tracking refs
   const isDraggingRef = useRef(false);
+  const pointerDownPosRef = useRef({ x: 0, y: 0 });
   const prevPointerPosRef = useRef({ x: 0, y: 0 });
   const rotationVelRef = useRef({ x: 0, y: 0 });
   const autoRotateRef = useRef(autoRotate);
@@ -121,6 +139,14 @@ export const CharacterViewer3D = ({
   isPlayingRef.current = isPlaying;
   const animSpeedRef = useRef(animSpeed);
   animSpeedRef.current = animSpeed;
+  const cinematicCameraRef = useRef(cinematicCamera);
+  cinematicCameraRef.current = cinematicCamera;
+  const futuristicLobbyRef = useRef(futuristicLobby);
+  futuristicLobbyRef.current = futuristicLobby;
+  const lobbyTelemetryRef = useRef(lobbyTelemetry);
+  lobbyTelemetryRef.current = lobbyTelemetry;
+  const reduceMotionRef = useRef(reduceMotion);
+  reduceMotionRef.current = reduceMotion;
 
   // --- 1. INITIALIZE REAL-TIME 3D SCENE ---
   useEffect(() => {
@@ -136,7 +162,7 @@ export const CharacterViewer3D = ({
 
     // Camera framed on character
     const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
-    camera.position.set(0, 0.18, 3.8);
+    camera.position.set(0, futuristicLobbyRef.current ? 0.24 : 0.18, futuristicLobbyRef.current ? 4.1 : 3.8);
     cameraRef.current = camera;
 
     // WebGL Renderer with Tone Mapping & Soft Shadows
@@ -170,24 +196,26 @@ export const CharacterViewer3D = ({
     warmFillLight.position.set(2.4, -0.6, 2.0);
     scene.add(warmFillLight);
 
-    // Floor Pedestal & Cyan Glowing Ring
-    const floorGeo = new THREE.CylinderGeometry(1.4, 1.48, 0.08, 48);
-    const floorMat = new THREE.MeshStandardMaterial({
-      color: 0x14161f,
-      roughness: 0.4,
-      metalness: 0.8
-    });
-    const floorMesh = new THREE.Mesh(floorGeo, floorMat);
-    floorMesh.position.y = -1.22;
-    floorMesh.receiveShadow = true;
-    scene.add(floorMesh);
+    // Floor Pedestal & Cyan Glowing Ring (skip simple pedestal when futuristicLobby arena builds its multi-tier dais)
+    if (!futuristicLobbyRef.current) {
+      const floorGeo = new THREE.CylinderGeometry(1.4, 1.48, 0.08, 48);
+      const floorMat = new THREE.MeshStandardMaterial({
+        color: 0x14161f,
+        roughness: 0.4,
+        metalness: 0.8
+      });
+      const floorMesh = new THREE.Mesh(floorGeo, floorMat);
+      floorMesh.position.y = -1.22;
+      floorMesh.receiveShadow = true;
+      scene.add(floorMesh);
 
-    const groundRingGeo = new THREE.TorusGeometry(1.44, 0.018, 16, 64);
-    const groundRingMat = new THREE.MeshBasicMaterial({ color: 0x00f5ff });
-    const groundRing = new THREE.Mesh(groundRingGeo, groundRingMat);
-    groundRing.rotation.x = Math.PI / 2;
-    groundRing.position.y = -1.18;
-    scene.add(groundRing);
+      const groundRingGeo = new THREE.TorusGeometry(1.44, 0.018, 16, 64);
+      const groundRingMat = new THREE.MeshBasicMaterial({ color: 0x00f5ff });
+      const groundRing = new THREE.Mesh(groundRingGeo, groundRingMat);
+      groundRing.rotation.x = Math.PI / 2;
+      groundRing.position.y = -1.18;
+      scene.add(groundRing);
+    }
 
     // Character Root Group
     const characterGroup = new THREE.Group();
@@ -201,18 +229,24 @@ export const CharacterViewer3D = ({
     loadedModelGroupRef.current = loadedModelGroup;
     characterGroup.add(loadedModelGroup);
 
+    // Attach optional futuristic 3D lobby environment (curved holograms, fog, rain, particles)
+    const futuristicEnv = futuristicLobbyRef.current
+      ? attachFuturisticLobbyEnvironment(scene, lobbyTelemetryRef.current || {})
+      : null;
+
     // Render loop
     const clock = new THREE.Clock();
     const animate = () => {
       animFrameIdRef.current = requestAnimationFrame(animate);
       const delta = clock.getDelta();
+      const elapsed = clock.elapsedTime;
 
       // Update AnimationMixer
       if (mixerRef.current && isPlayingRef.current) {
         mixerRef.current.update(delta * animSpeedRef.current);
       }
 
-      // 360° Drag Inertia and Auto-Orbit Rotation
+      // 360° Drag Inertia, Auto-Orbit Rotation, and subtle breathing sway
       if (characterGroupRef.current) {
         if (!isDraggingRef.current) {
           if (autoRotateRef.current) {
@@ -222,7 +256,23 @@ export const CharacterViewer3D = ({
             rotationVelRef.current.x *= 0.92;
           }
         }
+        if (futuristicLobbyRef.current && !reduceMotionRef.current) {
+          characterGroupRef.current.position.y = Math.sin(elapsed * 1.6) * 0.014;
+        }
       }
+
+      // Slow cinematic camera movement (20s period) when enabled and not dragging
+      if (cinematicCameraRef.current && !reduceMotionRef.current && !isDraggingRef.current && cameraRef.current) {
+        const camOmega = (Math.PI * 2) / 20;
+        const angle = Math.sin(elapsed * camOmega) * 0.18;
+        const radius = cameraRef.current.position.z;
+        cameraRef.current.position.x = Math.sin(angle) * radius * 0.35;
+        cameraRef.current.position.y = 0.22 + Math.sin(elapsed * camOmega * 0.5) * 0.09;
+        cameraRef.current.lookAt(0, 0.16, 0);
+      }
+
+      // Update futuristic 3D lobby holograms & particles
+      futuristicEnv?.update(elapsed, reduceMotionRef.current ? delta * 0.2 : delta);
 
       // Update particle auras and rotating halo
       characterVisualCustomizer.updateAnimation(delta);
@@ -236,15 +286,24 @@ export const CharacterViewer3D = ({
       if (!mountRef.current || !rendererRef.current || !cameraRef.current) return;
       const nw = mountRef.current.clientWidth;
       const nh = mountRef.current.clientHeight;
+      if (!nw || !nh) return;
       cameraRef.current.aspect = nw / nh;
       cameraRef.current.updateProjectionMatrix();
       rendererRef.current.setSize(nw, nh);
     };
     window.addEventListener('resize', handleResize);
+    const resizeObserver = typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(handleResize)
+      : null;
+    resizeObserver?.observe(currentMount);
 
     return () => {
       cancelAnimationFrame(animFrameIdRef.current);
       window.removeEventListener('resize', handleResize);
+      resizeObserver?.disconnect();
+      futuristicEnv?.cleanup();
+      warriorArmorCleanupRef.current?.();
+      warriorArmorCleanupRef.current = null;
       if (characterGroupRef.current) {
         characterVisualCustomizer.cleanup(characterGroupRef.current);
       }
@@ -261,11 +320,13 @@ export const CharacterViewer3D = ({
 
     setIsLoadingModel(true);
 
-    // Stop and cleanup previous mixer
+    // Stop and cleanup previous mixer & warrior armor
     if (mixerRef.current) {
       mixerRef.current.stopAllAction();
       mixerRef.current = null;
     }
+    warriorArmorCleanupRef.current?.();
+    warriorArmorCleanupRef.current = null;
     actionsRef.current = {};
     activeActionRef.current = null;
 
@@ -314,6 +375,11 @@ export const CharacterViewer3D = ({
           );
         }
 
+        // Attach Cyber Warrior exo-armor plates when Cyber Warrior model is active
+        if (modelObj.armored) {
+          warriorArmorCleanupRef.current = attachCyberWarriorArmor(object3d);
+        }
+
         // Setup AnimationMixer
         const mixer = new THREE.AnimationMixer(object3d);
         mixerRef.current = mixer;
@@ -332,15 +398,17 @@ export const CharacterViewer3D = ({
           });
         }
 
-        // 2. Procedural realistic fitness animation clips (Squat, Jumping Jack, Victory Pose)
+        // 2. Procedural realistic fitness & locomotion clips (Walk, Run, Squat, JumpingJack, Victory)
         try {
           const fitnessClips = generateFitnessClips(object3d);
           fitnessClips.forEach(clip => {
-            const act = mixer.clipAction(clip);
-            act.setLoop(THREE.LoopRepeat, Infinity);
-            act.clampWhenFinished = false;
-            acts[clip.name] = act;
-            foundNames.push(clip.name);
+            if (!acts[clip.name]) {
+              const act = mixer.clipAction(clip);
+              act.setLoop(THREE.LoopRepeat, Infinity);
+              act.clampWhenFinished = false;
+              acts[clip.name] = act;
+              foundNames.push(clip.name);
+            }
           });
         } catch (err) {
           console.warn('Could not generate procedural fitness clips:', err);
@@ -399,7 +467,7 @@ export const CharacterViewer3D = ({
 
   // Re-apply equipment visuals dynamically whenever effectiveEquipment changes
   useEffect(() => {
-    if (currentModelObjectRef.current && characterGroupRef.current) {
+    if (selectedModel !== 'cyber_warrior' && currentModelObjectRef.current && characterGroupRef.current) {
       characterVisualCustomizer.applyEquipment(
         currentModelObjectRef.current,
         characterGroupRef.current,
@@ -476,11 +544,12 @@ export const CharacterViewer3D = ({
     }
   };
 
-  // 360° Drag Orbit Handlers
+  // 360° Drag Orbit & Tap-to-Interact Handlers
   const handlePointerDown = (e) => {
     isDraggingRef.current = true;
     const clientX = e.clientX || (e.touches && e.touches[0].clientX) || 0;
     const clientY = e.clientY || (e.touches && e.touches[0].clientY) || 0;
+    pointerDownPosRef.current = { x: clientX, y: clientY };
     prevPointerPosRef.current = { x: clientX, y: clientY };
   };
 
@@ -506,8 +575,31 @@ export const CharacterViewer3D = ({
     prevPointerPosRef.current = { x: clientX, y: clientY };
   };
 
-  const handlePointerUp = () => {
+  const handlePointerUp = (e) => {
     isDraggingRef.current = false;
+    const clientX = e?.clientX ?? prevPointerPosRef.current.x;
+    const clientY = e?.clientY ?? prevPointerPosRef.current.y;
+    const dist = Math.hypot(
+      clientX - pointerDownPosRef.current.x,
+      clientY - pointerDownPosRef.current.y
+    );
+    if (dist < 6 && onCharacterTap) {
+      const tapAnim = actionsRef.current['Victory']
+        ? 'Victory'
+        : actionsRef.current['JumpingJack']
+          ? 'JumpingJack'
+          : actionsRef.current['Squat']
+            ? 'Squat'
+            : null;
+      if (tapAnim) {
+        switchAnimation(tapAnim);
+        setTimeout(() => {
+          const idleAnim = Object.keys(actionsRef.current).find((n) => n.toLowerCase().includes('idle'));
+          if (idleAnim) switchAnimation(idleAnim);
+        }, 2200);
+      }
+      onCharacterTap();
+    }
   };
 
   const handleWheel = (e) => {
@@ -582,7 +674,7 @@ export const CharacterViewer3D = ({
         onTouchStart={handlePointerDown}
         onTouchMove={handlePointerMove}
         onTouchEnd={handlePointerUp}
-        className="w-full h-full min-h-[460px] md:min-h-[520px] cursor-grab active:cursor-grabbing flex items-center justify-center"
+        className={`w-full h-full ${compact ? 'min-h-0' : 'min-h-[460px] md:min-h-[520px]'} cursor-grab active:cursor-grabbing flex items-center justify-center`}
         title="Drag left/right to rotate character 360° | Scroll to Zoom"
       />
 
@@ -591,7 +683,7 @@ export const CharacterViewer3D = ({
         <div className="absolute inset-0 z-40 bg-black/60 backdrop-blur-sm flex flex-col items-center justify-center pointer-events-none">
           <Loader2 size={36} className="text-cyan-400 animate-spin mb-2" />
           <span className="text-cyan-300 font-cyber text-xs tracking-wider uppercase">
-            LOADING {selectedModel === 'normal_man' ? 'NORMAL MAN' : 'MICHELLE'}...
+            LOADING {selectedModel === 'cyber_warrior' ? 'CYBER WARRIOR' : selectedModel === 'normal_man' ? 'FITNESS ATHLETE' : 'MICHELLE'}...
           </span>
         </div>
       )}

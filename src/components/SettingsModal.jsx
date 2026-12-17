@@ -3,8 +3,16 @@ import {
   X, Volume2, VolumeX, Monitor, Sliders, Bell, Eye, Check
 } from 'lucide-react';
 import { sound } from '../services/soundEngine';
+import { useGame } from '../context/GameContext';
 
 export const SettingsModal = ({ isOpen, onClose }) => {
+  const {
+    reduceMotion,
+    setReduceMotion,
+    audioCaptions,
+    setAudioCaptions,
+    setVolumeLevel
+  } = useGame();
   const [musicVol, setMusicVol] = useState(70);
   const [sfxVol, setSfxVol] = useState(85);
   const [graphicsQuality, setGraphicsQuality] = useState('HIGH');
@@ -72,7 +80,11 @@ export const SettingsModal = ({ isOpen, onClose }) => {
               min="0"
               max="100"
               value={sfxVol}
-              onChange={(e) => setSfxVol(Number(e.target.value))}
+              onChange={(e) => {
+                const val = Number(e.target.value);
+                setSfxVol(val);
+                setVolumeLevel?.(val / 100);
+              }}
               className="w-full accent-amber-400"
             />
           </div>
@@ -130,20 +142,52 @@ export const SettingsModal = ({ isOpen, onClose }) => {
           </div>
         </div>
 
-        {/* Notifications & Toggles */}
-        <div className="flex items-center justify-between p-3 rounded-xl bg-slate-950/70 border border-slate-800">
-          <span className="text-xs text-slate-300 font-mono">System Notifications & Alerts</span>
-          <button
-            onClick={() => {
-              sound.playClick();
-              setNotifications(!notifications);
-            }}
-            className={`w-12 h-6 rounded-full transition-colors p-0.5 flex items-center ${
-              notifications ? 'bg-emerald-500 justify-end' : 'bg-slate-700 justify-start'
-            }`}
-          >
-            <div className="w-5 h-5 rounded-full bg-white shadow-md" />
-          </button>
+        {/* Accessibility & Notifications */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between p-3 rounded-xl bg-slate-950/70 border border-slate-800">
+            <span className="text-xs text-slate-300 font-mono">Reduce Motion (Accessibility)</span>
+            <button
+              onClick={() => {
+                sound.playClick();
+                setReduceMotion?.(!reduceMotion);
+              }}
+              className={`w-12 h-6 rounded-full transition-colors p-0.5 flex items-center ${
+                reduceMotion ? 'bg-cyan-400 justify-end' : 'bg-slate-700 justify-start'
+              }`}
+            >
+              <div className="w-5 h-5 rounded-full bg-white shadow-md" />
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between p-3 rounded-xl bg-slate-950/70 border border-slate-800">
+            <span className="text-xs text-slate-300 font-mono">Audio Visual Captions</span>
+            <button
+              onClick={() => {
+                sound.playClick();
+                setAudioCaptions?.(!audioCaptions);
+              }}
+              className={`w-12 h-6 rounded-full transition-colors p-0.5 flex items-center ${
+                audioCaptions ? 'bg-emerald-500 justify-end' : 'bg-slate-700 justify-start'
+              }`}
+            >
+              <div className="w-5 h-5 rounded-full bg-white shadow-md" />
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between p-3 rounded-xl bg-slate-950/70 border border-slate-800">
+            <span className="text-xs text-slate-300 font-mono">System Notifications & Alerts</span>
+            <button
+              onClick={() => {
+                sound.playClick();
+                setNotifications(!notifications);
+              }}
+              className={`w-12 h-6 rounded-full transition-colors p-0.5 flex items-center ${
+                notifications ? 'bg-emerald-500 justify-end' : 'bg-slate-700 justify-start'
+              }`}
+            >
+              <div className="w-5 h-5 rounded-full bg-white shadow-md" />
+            </button>
+          </div>
         </div>
 
         <button

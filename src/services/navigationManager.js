@@ -21,7 +21,7 @@ class NavigationManager {
   canGoBack() {
     const currentPage = this.getCurrentPage();
     // Only sub-pages are allowed to show the Back button
-    const noBackPages = ['lobby', 'rank'];
+    const noBackPages = ['lobby'];
     return this.historyStack.length > 1 && !noBackPages.includes(currentPage);
   }
 

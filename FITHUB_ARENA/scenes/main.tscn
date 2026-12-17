@@ -1,0 +1,7 @@
+[gd_scene format=3 uid="uid://bxlnky7c4qvp"]
+
+[ext_resource type="Script" uid="uid://ds0gny7ojl6bv" path="res://scripts/lobby.gd" id="1_lobby"]
+
+[node name="FITHUBArena" type="Node3D" unique_id=264427499]
+script = ExtResource("1_lobby")
+metadata/_edit_lock_ = true

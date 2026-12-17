@@ -198,5 +198,137 @@ export const generateFitnessClips = (rootObject) => {
     clips.push(new THREE.AnimationClip('Victory', 2.4, vicTracks));
   }
 
+  // 4. PROCEDURAL WALK CYCLE (1.2s loop) - fallback if GLB lacks Walk
+  if (hipsName && leftArmName && rightArmName && leftUpLegName && rightUpLegName) {
+    const wTracks = [];
+    const wTimes = [0, 0.3, 0.6, 0.9, 1.2];
+    wTracks.push(
+      new THREE.VectorKeyframeTrack(`${hipsName}.position`, wTimes, [
+        0, 0, 0,
+        0, 0.03, 0,
+        0, 0, 0,
+        0, 0.03, 0,
+        0, 0, 0
+      ])
+    );
+
+    const qLegFwd = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.42);
+    const qLegBack = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.38);
+    const qNeutral = new THREE.Quaternion();
+
+    wTracks.push(
+      new THREE.QuaternionKeyframeTrack(`${leftUpLegName}.quaternion`, wTimes, [
+        qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w,
+        qLegFwd.x, qLegFwd.y, qLegFwd.z, qLegFwd.w,
+        qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w,
+        qLegBack.x, qLegBack.y, qLegBack.z, qLegBack.w,
+        qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w
+      ])
+    );
+    wTracks.push(
+      new THREE.QuaternionKeyframeTrack(`${rightUpLegName}.quaternion`, wTimes, [
+        qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w,
+        qLegBack.x, qLegBack.y, qLegBack.z, qLegBack.w,
+        qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w,
+        qLegFwd.x, qLegFwd.y, qLegFwd.z, qLegFwd.w,
+        qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w
+      ])
+    );
+
+    const qArmSwingF = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.32);
+    const qArmSwingB = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.28);
+    wTracks.push(
+      new THREE.QuaternionKeyframeTrack(`${leftArmName}.quaternion`, wTimes, [
+        qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w,
+        qArmSwingB.x, qArmSwingB.y, qArmSwingB.z, qArmSwingB.w,
+        qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w,
+        qArmSwingF.x, qArmSwingF.y, qArmSwingF.z, qArmSwingF.w,
+        qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w
+      ])
+    );
+    wTracks.push(
+      new THREE.QuaternionKeyframeTrack(`${rightArmName}.quaternion`, wTimes, [
+        qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w,
+        qArmSwingF.x, qArmSwingF.y, qArmSwingF.z, qArmSwingF.w,
+        qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w,
+        qArmSwingB.x, qArmSwingB.y, qArmSwingB.z, qArmSwingB.w,
+        qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w
+      ])
+    );
+
+    clips.push(new THREE.AnimationClip('Walk', 1.2, wTracks));
+  }
+
+  // 5. PROCEDURAL RUN CYCLE (0.72s loop) - fallback if GLB lacks Run
+  if (hipsName && spineName && leftArmName && rightArmName && leftUpLegName && rightUpLegName) {
+    const rTracks = [];
+    const rTimes = [0, 0.18, 0.36, 0.54, 0.72];
+    rTracks.push(
+      new THREE.VectorKeyframeTrack(`${hipsName}.position`, rTimes, [
+        0, 0, 0,
+        0, 0.08, 0,
+        0, 0, 0,
+        0, 0.08, 0,
+        0, 0, 0
+      ])
+    );
+    const qLean = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.18);
+    rTracks.push(
+      new THREE.QuaternionKeyframeTrack(`${spineName}.quaternion`, rTimes, [
+        qLean.x, qLean.y, qLean.z, qLean.w,
+        qLean.x, qLean.y, qLean.z, qLean.w,
+        qLean.x, qLean.y, qLean.z, qLean.w,
+        qLean.x, qLean.y, qLean.z, qLean.w,
+        qLean.x, qLean.y, qLean.z, qLean.w
+      ])
+    );
+
+    const qRunLegF = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.85);
+    const qRunLegB = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.72);
+    const qNeutral = new THREE.Quaternion();
+
+    rTracks.push(
+      new THREE.QuaternionKeyframeTrack(`${leftUpLegName}.quaternion`, rTimes, [
+        qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w,
+        qRunLegF.x, qRunLegF.y, qRunLegF.z, qRunLegF.w,
+        qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w,
+        qRunLegB.x, qRunLegB.y, qRunLegB.z, qRunLegB.w,
+        qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w
+      ])
+    );
+    rTracks.push(
+      new THREE.QuaternionKeyframeTrack(`${rightUpLegName}.quaternion`, rTimes, [
+        qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w,
+        qRunLegB.x, qRunLegB.y, qRunLegB.z, qRunLegB.w,
+        qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w,
+        qRunLegF.x, qRunLegF.y, qRunLegF.z, qRunLegF.w,
+        qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w
+      ])
+    );
+
+    const qRunArmF = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.78);
+    const qRunArmB = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.72);
+    rTracks.push(
+      new THREE.QuaternionKeyframeTrack(`${leftArmName}.quaternion`, rTimes, [
+        qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w,
+        qRunArmB.x, qRunArmB.y, qRunArmB.z, qRunArmB.w,
+        qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w,
+        qRunArmF.x, qRunArmF.y, qRunArmF.z, qRunArmF.w,
+        qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w
+      ])
+    );
+    rTracks.push(
+      new THREE.QuaternionKeyframeTrack(`${rightArmName}.quaternion`, rTimes, [
+        qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w,
+        qRunArmF.x, qRunArmF.y, qRunArmF.z, qRunArmF.w,
+        qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w,
+        qRunArmB.x, qRunArmB.y, qRunArmB.z, qRunArmB.w,
+        qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w
+      ])
+    );
+
+    clips.push(new THREE.AnimationClip('Run', 0.72, rTracks));
+  }
+
   return clips;
 };
