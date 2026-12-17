@@ -112,10 +112,10 @@ export const GameLobbyView = () => {
     const ctx = gsap.context(() => {
       const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
       tl.from('.hud-top-bar', { y: -28, opacity: 0, duration: 0.5 })
-        .from('.hud-left-stack .hud-nav-btn', { x: -34, opacity: 0, stagger: 0.06, duration: 0.42 }, '-=0.3')
+        .from('.hud-left-stack .hud-nav-btn', { x: -18, stagger: 0.06, duration: 0.42 }, '-=0.3')
         .from('.hud-right-stack', { x: 34, opacity: 0, duration: 0.45 }, '-=0.35')
         .from('.hud-step-bar', { y: 18, opacity: 0, duration: 0.4 }, '-=0.25')
-        .from('.hud-bottom-nav .hud-bottom-btn', { y: 20, opacity: 0, stagger: 0.05, duration: 0.35 }, '-=0.25')
+        .from('.hud-bottom-nav .hud-bottom-btn', { y: 12, stagger: 0.05, duration: 0.35 }, '-=0.25')
         .from('.hud-start-cta', { scale: 0.92, opacity: 0, duration: 0.4 }, '-=0.3');
 
       gsap.to('.cta-chevrons', {

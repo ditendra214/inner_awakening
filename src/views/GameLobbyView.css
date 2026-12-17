@@ -281,7 +281,7 @@
   z-index: 12;
   left: 1%;
   top: 12.5%;
-  width: clamp(165px, 17.8%, 275px);
+  width: clamp(180px, 19%, 275px);
 }
 
 .game-lobby-shell .hud-left-frame {
@@ -308,7 +308,7 @@
   background: linear-gradient(90deg, rgba(12, 28, 60, 0.85), rgba(8, 18, 42, 0.62));
   border: 1px solid rgba(56, 189, 248, 0.42);
   clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
-  font-size: clamp(10px, 1.08cqw, 16px);
+  font-size: clamp(12px, 1.08cqw, 16px);
   font-weight: 800;
   letter-spacing: 0.05em;
   color: #f1f5f9;
@@ -733,7 +733,7 @@
   background: transparent;
   border: 0;
   border-right: 1px solid rgba(56, 189, 248, 0.25);
-  font-size: clamp(9px, 0.98cqw, 15px);
+  font-size: clamp(11px, 0.98cqw, 15px);
   font-weight: 800;
   letter-spacing: 0.05em;
   color: #e2e8f0;
@@ -1106,4 +1106,23 @@
   .game-lobby-shell *,
   .game-lobby-shell *::before,
   .game-lobby-shell *::after { scroll-behavior: auto !important; }
+}
+
+/* Core navigation must remain visible even when the browser throttles GSAP. */
+.game-lobby-shell .hud-left-stack,
+.game-lobby-shell .hud-left-stack .hud-nav-btn,
+.game-lobby-shell .hud-bottom-nav,
+.game-lobby-shell .hud-bottom-nav .hud-bottom-btn {
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+.game-lobby-shell .hud-nav-btn {
+  color: #f8fbff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+}
+
+.game-lobby-shell .hud-bottom-btn {
+  color: #f1f7ff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
 }
