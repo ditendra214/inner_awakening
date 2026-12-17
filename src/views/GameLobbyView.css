@@ -931,7 +931,7 @@
 
 .game-lobby-shell .scene-controls {
   top: 8.5%;
-  max-width: 34%;
+  max-width: min(54%, 980px);
   flex-wrap: wrap;
   justify-content: center;
   gap: 3px;
@@ -942,6 +942,15 @@
 }
 
 .game-lobby-shell .scene-chip { padding: 4px 8px; }
+.game-lobby-shell .scene-reset-chip {
+  border-color: rgba(255, 194, 26, 0.52);
+  color: #ffe28a;
+}
+.game-lobby-shell .scene-reset-chip:hover {
+  border-color: #ffe28a;
+  background: rgba(255, 194, 26, 0.2);
+  box-shadow: 0 0 12px rgba(255, 194, 26, 0.3);
+}
 
 .game-lobby-shell .hud-step-bar {
   min-height: 58px;
@@ -976,7 +985,7 @@
   .game-lobby-shell .scene-controls {
     display: flex;
     top: 8%;
-    max-width: 50%;
+    max-width: 68%;
   }
   .game-lobby-shell .hud-profile-card { min-height: 42px; }
   .game-lobby-shell .hud-left-frame { padding: 6px; }

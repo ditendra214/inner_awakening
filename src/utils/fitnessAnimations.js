@@ -15,6 +15,10 @@ export const generateFitnessClips = (rootObject) => {
   // Find exact bone names in the hierarchy
   let hipsName = '';
   let spineName = '';
+  let hipsBone = null;
+  let spineBone = null;
+  let leftShoulderBone = null;
+  let rightShoulderBone = null;
   let leftArmName = '';
   let rightArmName = '';
   let leftForeArmName = '';
@@ -27,8 +31,13 @@ export const generateFitnessClips = (rootObject) => {
   rootObject.traverse(child => {
     if (child.isBone) {
       const lower = child.name.toLowerCase();
-      if (lower.includes('hips')) hipsName = child.name;
-      else if (lower.includes('spine1') || (lower.includes('spine') && !spineName)) spineName = child.name;
+      if (lower.includes('hips')) {
+        hipsName = child.name;
+        hipsBone = child;
+      } else if (lower.includes('spine1') || (lower.includes('spine') && !spineName)) {
+        spineName = child.name;
+        spineBone = child;
+      }
       else if (lower.includes('leftarm') && !lower.includes('fore')) leftArmName = child.name;
       else if (lower.includes('rightarm') && !lower.includes('fore')) rightArmName = child.name;
       else if (lower.includes('leftforearm')) leftForeArmName = child.name;
@@ -37,10 +46,67 @@ export const generateFitnessClips = (rootObject) => {
       else if (lower.includes('rightupleg')) rightUpLegName = child.name;
       else if (lower.includes('leftleg') && !lower.includes('up')) leftLegName = child.name;
       else if (lower.includes('rightleg') && !lower.includes('up')) rightLegName = child.name;
+      else if (lower.includes('leftshoulder')) leftShoulderBone = child;
+      else if (lower.includes('rightshoulder')) rightShoulderBone = child;
     }
   });
 
   const clips = [];
+
+  // A neutral, subtle breathing loop for rigs without an authored Idle clip.
+  // Preserve the rig's actual rest transforms so differently authored avatars
+  // (including Michelle) do not snap into a T-pose or unrelated dance.
+  if (hipsBone) {
+    const idleTimes = [0, 0.75, 1.5, 2.25, 3];
+    const idleTracks = [];
+    const restPosition = hipsBone.position.clone();
+    const idleHips = [];
+    [0, 0.012, 0, -0.012, 0].forEach((breath) => {
+      idleHips.push(restPosition.x, restPosition.y + breath, restPosition.z);
+    });
+    idleTracks.push(new THREE.VectorKeyframeTrack(`${hipsName}.position`, idleTimes, idleHips));
+
+    if (spineBone) {
+      const restRotation = spineBone.quaternion.clone();
+      const spineBreaths = [0, -0.012, 0, 0.012, 0].map((angle) => {
+        const breathingOffset = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), angle);
+        return restRotation.clone().multiply(breathingOffset);
+      });
+      idleTracks.push(new THREE.QuaternionKeyframeTrack(
+        `${spineName}.quaternion`,
+        idleTimes,
+        spineBreaths.flatMap((rotation) => [rotation.x, rotation.y, rotation.z, rotation.w])
+      ));
+    }
+
+    // Many Mixamo exports, including Michelle, have a T-pose as the bind pose.
+    // Rotate each shoulder around the avatar's front-to-back axis so the arms
+    // settle naturally beside the torso during lobby idle.
+    [leftShoulderBone, rightShoulderBone].forEach((shoulder, index) => {
+      if (!shoulder) return;
+      const parentWorld = new THREE.Quaternion();
+      shoulder.parent?.getWorldQuaternion(parentWorld);
+      const side = index === 0 ? -1 : 1;
+      const worldDrop = new THREE.Quaternion().setFromAxisAngle(
+        new THREE.Vector3(0, 0, 1),
+        side * 0.72
+      );
+      const relaxedRotation = parentWorld.clone().invert()
+        .multiply(worldDrop)
+        .multiply(parentWorld)
+        .multiply(shoulder.quaternion)
+        .normalize();
+      idleTracks.push(new THREE.QuaternionKeyframeTrack(
+        `${shoulder.name}.quaternion`,
+        idleTimes,
+        idleTimes.flatMap(() => [
+          relaxedRotation.x, relaxedRotation.y, relaxedRotation.z, relaxedRotation.w
+        ])
+      ));
+    });
+
+    clips.push(new THREE.AnimationClip('Idle', 3, idleTracks));
+  }
 
   // 1. SQUAT ANIMATION CLIP (2.0s loop)
   if (hipsName && spineName && leftUpLegName && rightUpLegName) {

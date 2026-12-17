@@ -84,9 +84,10 @@ export const GameLobbyView = () => {
   const [activeNav, setActiveNav] = useState('inventory');
   const [topTab, setTopTab] = useState('social'); // 'social' | 'nutrition' | 'activity'
   const [selectedRowId, setSelectedRowId] = useState(null);
-  const [selectedModel, setSelectedModel] = useState('cyber_warrior');
+  const [selectedModel, setSelectedModel] = useState('normal_man');
   const [previewAnim, setPreviewAnim] = useState('Idle');
-  const [cinematicCamera, setCinematicCamera] = useState(true);
+  const [cinematicCamera, setCinematicCamera] = useState(false);
+  const [cameraResetRequest, setCameraResetRequest] = useState(0);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [hydrationMl, setHydrationMl] = useState(1750);
   const [proteinGrams, setProteinGrams] = useState(110);
@@ -184,21 +185,10 @@ export const GameLobbyView = () => {
       className={`game-lobby-shell ${reduceMotion ? 'reduce-motion' : ''}`}
     >
       <main className="game" aria-label="Inner Awakening Cyber Lobby">
-        {/* 1. FULL-BLEED 3D ARENA & WARRIOR STAGE */}
+        {/* 1. FULL-BLEED 3D ARENA & AVATAR STAGE */}
         <div className="scene">
-          {/* Compact Model & Pose Switcher above warrior */}
-          <div className="scene-controls" role="toolbar" aria-label="3D Warrior and Animation Controls">
-            <button
-              type="button"
-              className={`scene-chip ${selectedModel === 'cyber_warrior' ? 'active' : ''}`}
-              onClick={() => {
-                sound.playClick();
-                setSelectedModel('cyber_warrior');
-                showToast('Warrior: Vanguard Exo-Armor');
-              }}
-            >
-              Warrior
-            </button>
+          {/* Avatar, pose, and camera controls for the 3D arena */}
+          <div className="scene-controls" role="toolbar" aria-label="Athlete, pose, and camera controls">
             <button
               type="button"
               className={`scene-chip ${selectedModel === 'normal_man' ? 'active' : ''}`}
@@ -248,7 +238,21 @@ export const GameLobbyView = () => {
                 });
               }}
             >
-              Cam: {cinematicCamera ? 'Auto' : 'Free'}
+              Orbit: {cinematicCamera ? 'On' : 'Off'}
+            </button>
+            <button
+              type="button"
+              className="scene-chip scene-reset-chip"
+              onClick={() => {
+                sound.playClick();
+                setCinematicCamera(false);
+                setCameraResetRequest((request) => request + 1);
+                showToast('View reset · drag to rotate');
+              }}
+              aria-label="Reset athlete view"
+              title="Reset athlete view"
+            >
+              Reset View
             </button>
           </div>
 
@@ -263,6 +267,7 @@ export const GameLobbyView = () => {
               compact={true}
               futuristicLobby={true}
               cinematicCamera={cinematicCamera}
+              cameraResetRequest={cameraResetRequest}
               reduceMotion={reduceMotion}
               onCharacterTap={() => {
                 showToast(`${displayName}: Combat warmup ready!`);

@@ -10,18 +10,9 @@ import { useGame } from '../context/GameContext';
 import { CharacterVisualCustomizer } from '../services/characterVisualCustomizer';
 import { generateFitnessClips } from '../utils/fitnessAnimations';
 import { attachFuturisticLobbyEnvironment } from '../utils/futuristicLobbyScene';
-import { attachCyberWarriorArmor } from '../utils/warriorArmorRig';
 
-// Display Cyber Warrior, Fitness Athlete, and Michelle Fit
+// Display the fitness avatars used by the lobby.
 const AVAILABLE_MODELS = [
-  {
-    id: 'cyber_warrior',
-    name: 'Cyber Warrior',
-    icon: Shield,
-    path: '/assets/normal_man.glb',
-    armored: true,
-    preferredOrder: ['Idle', 'Walk', 'Run', 'Squat', 'JumpingJack', 'Victory', 'TPose']
-  },
   { 
     id: 'normal_man', 
     name: 'Fitness Athlete', 
@@ -83,6 +74,7 @@ export const CharacterViewer3D = ({
   compact = false,
   futuristicLobby = false,
   cinematicCamera = false,
+  cameraResetRequest = 0,
   lobbyTelemetry = null,
   onCharacterTap = null,
   reduceMotion = false
@@ -126,7 +118,6 @@ export const CharacterViewer3D = ({
   const actionsRef = useRef({});
   const activeActionRef = useRef(null);
   const animFrameIdRef = useRef(null);
-  const warriorArmorCleanupRef = useRef(null);
 
   // Drag Orbit tracking refs
   const isDraggingRef = useRef(false);
@@ -162,7 +153,8 @@ export const CharacterViewer3D = ({
 
     // Camera framed on character
     const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
-    camera.position.set(0, futuristicLobbyRef.current ? 0.24 : 0.18, futuristicLobbyRef.current ? 4.1 : 3.8);
+    camera.position.set(0, 0.08, futuristicLobbyRef.current ? 4.6 : 3.8);
+    camera.lookAt(0, futuristicLobbyRef.current ? -0.24 : 0.08, 0);
     cameraRef.current = camera;
 
     // WebGL Renderer with Tone Mapping & Soft Shadows
@@ -268,7 +260,7 @@ export const CharacterViewer3D = ({
         const radius = cameraRef.current.position.z;
         cameraRef.current.position.x = Math.sin(angle) * radius * 0.35;
         cameraRef.current.position.y = 0.22 + Math.sin(elapsed * camOmega * 0.5) * 0.09;
-        cameraRef.current.lookAt(0, 0.16, 0);
+        cameraRef.current.lookAt(0, -0.24, 0);
       }
 
       // Update futuristic 3D lobby holograms & particles
@@ -302,8 +294,6 @@ export const CharacterViewer3D = ({
       window.removeEventListener('resize', handleResize);
       resizeObserver?.disconnect();
       futuristicEnv?.cleanup();
-      warriorArmorCleanupRef.current?.();
-      warriorArmorCleanupRef.current = null;
       if (characterGroupRef.current) {
         characterVisualCustomizer.cleanup(characterGroupRef.current);
       }
@@ -320,13 +310,11 @@ export const CharacterViewer3D = ({
 
     setIsLoadingModel(true);
 
-    // Stop and cleanup previous mixer & warrior armor
+    // Stop the previous animation before replacing its model.
     if (mixerRef.current) {
       mixerRef.current.stopAllAction();
       mixerRef.current = null;
     }
-    warriorArmorCleanupRef.current?.();
-    warriorArmorCleanupRef.current = null;
     actionsRef.current = {};
     activeActionRef.current = null;
 
@@ -364,6 +352,7 @@ export const CharacterViewer3D = ({
         });
 
         loadedModelGroupRef.current.add(object3d);
+        object3d.updateMatrixWorld(true);
         currentModelObjectRef.current = object3d;
 
         // Apply modular equipment visuals (clothing materials, hair, masks, accessories, auras)
@@ -373,11 +362,6 @@ export const CharacterViewer3D = ({
             characterGroupRef.current, 
             currentEquipmentRef.current
           );
-        }
-
-        // Attach Cyber Warrior exo-armor plates when Cyber Warrior model is active
-        if (modelObj.armored) {
-          warriorArmorCleanupRef.current = attachCyberWarriorArmor(object3d);
         }
 
         // Setup AnimationMixer
@@ -467,7 +451,7 @@ export const CharacterViewer3D = ({
 
   // Re-apply equipment visuals dynamically whenever effectiveEquipment changes
   useEffect(() => {
-    if (selectedModel !== 'cyber_warrior' && currentModelObjectRef.current && characterGroupRef.current) {
+    if (currentModelObjectRef.current && characterGroupRef.current) {
       characterVisualCustomizer.applyEquipment(
         currentModelObjectRef.current,
         characterGroupRef.current,
@@ -616,15 +600,20 @@ export const CharacterViewer3D = ({
     cameraRef.current.position.z = THREE.MathUtils.clamp(nextZ, 2.2, 5.5);
   };
 
-  const handleResetCamera = () => {
+  const handleResetCamera = useCallback(() => {
     if (characterGroupRef.current) {
       characterGroupRef.current.rotation.set(0, 0, 0);
     }
+    rotationVelRef.current = { x: 0, y: 0 };
     if (cameraRef.current) {
-      cameraRef.current.position.set(0, 0.18, 3.8);
-      cameraRef.current.lookAt(0, 0.18, 0);
+      cameraRef.current.position.set(0, 0.08, futuristicLobbyRef.current ? 4.6 : 3.8);
+      cameraRef.current.lookAt(0, futuristicLobbyRef.current ? -0.24 : 0.08, 0);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (cameraResetRequest > 0) handleResetCamera();
+  }, [cameraResetRequest, handleResetCamera]);
 
   return (
     <div 
@@ -683,7 +672,7 @@ export const CharacterViewer3D = ({
         <div className="absolute inset-0 z-40 bg-black/60 backdrop-blur-sm flex flex-col items-center justify-center pointer-events-none">
           <Loader2 size={36} className="text-cyan-400 animate-spin mb-2" />
           <span className="text-cyan-300 font-cyber text-xs tracking-wider uppercase">
-            LOADING {selectedModel === 'cyber_warrior' ? 'CYBER WARRIOR' : selectedModel === 'normal_man' ? 'FITNESS ATHLETE' : 'MICHELLE'}...
+            LOADING {selectedModel === 'normal_man' ? 'FITNESS ATHLETE' : 'MICHELLE'}...
           </span>
         </div>
       )}
