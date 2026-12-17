@@ -73,6 +73,7 @@ export const PassPage = () => {
   return (
     <main className="season-pass" aria-label="Season of Night pass">
       <div className="season-pass__backdrop" />
+      <div className="season-pass__strength-backdrop" aria-hidden="true" />
       <div className="season-pass__grain" />
 
       <header className="season-header">
@@ -88,7 +89,7 @@ export const PassPage = () => {
           <span className="season-title-lockup__sub">THE MOONLIT AWAKENING</span>
         </div>
         <div className="season-wallet" aria-label={`${blueCrystals.toLocaleString()} blue crystals`}>
-          <span className="season-wallet__gem">◆</span>
+          <span className="season-wallet__gem"><img src="/assets/season-crystal.svg" alt="" /></span>
           <span className="season-wallet__amount">{blueCrystals.toLocaleString()}</span>
           <span className="season-wallet__label">CRYSTALS</span>
         </div>
@@ -102,12 +103,12 @@ export const PassPage = () => {
       {activeTab === 'pass' ? (
         <section className="season-content" aria-label="Season reward track">
           <aside className="season-hero" aria-label="Season featured champion">
-            <img src="/assets/season-hero-valkyrie.jpg" alt="Fantasy winged warrior champion" />
+            <img src="/assets/season-strength-warrior.jpg" alt="Armored sci-fi champion surrounded by electric-blue storm energy" />
             <div className="season-hero__veil" />
             <div className="season-hero__copy">
-              <span>SEASON CHAMPION</span>
-              <h2>Moonlit Valkyrie</h2>
-              <p>Claim the night. Forge your legend.</p>
+              <span>STRENGTH CHAMPION</span>
+              <h2>Stormforged Vanguard</h2>
+              <p>Power is earned. Claim your legend.</p>
             </div>
             <div className="season-hero__seal"><Star size={15} fill="currentColor" /> FEATURED REWARD</div>
           </aside>
@@ -136,7 +137,7 @@ export const PassPage = () => {
                   <button aria-label="Scroll rewards right" onClick={() => rail?.scrollBy({ left: 300, behavior: 'smooth' })}><ChevronRight /></button>
                 </div>
               </div>
-              <div className="season-track-legend"><span><i className="free-dot" /> FREE TRACK</span><span><i className="premium-dot" /> PREMIUM TRACK</span><span className="season-track-legend__coins">◉ {fitCoins.toLocaleString()} FITCOINS</span></div>
+              <div className="season-track-legend"><span><i className="free-dot" /> FREE TRACK</span><span><i className="premium-dot" /> PREMIUM TRACK</span><span className="season-track-legend__coins"><img src="/assets/season-fitcoin.svg" alt="" /> {fitCoins.toLocaleString()} FITCOINS</span></div>
 
               <div className="season-reward-track" ref={setRail}>
                 {SEASON_MILESTONES.map((milestone) => {
@@ -188,9 +189,14 @@ export const PassPage = () => {
 };
 
 function RewardTile({ track, reward, unlocked, claimed, locked = false, onClaim }) {
+  const rewardArtwork = reward.tone === 'coin'
+    ? '/assets/season-fitcoin.svg'
+    : reward.tone === 'crystal'
+      ? '/assets/season-crystal.svg'
+      : null;
   return <div className={`season-reward-tile ${track === 'PREMIUM' ? 'is-premium' : 'is-free'} ${reward.tone}`}>
     <span className="season-reward-tile__track">{track}</span>
-    <div className={`season-reward-tile__art art-${reward.tone}`}>{reward.icon}</div>
+    <div className={`season-reward-tile__art art-${reward.tone}`}>{rewardArtwork ? <img src={rewardArtwork} alt="" /> : reward.icon}</div>
     <strong>{reward.label}</strong>
     <button className={`season-claim ${claimed ? 'is-claimed' : ''}`} disabled={claimed || locked || !unlocked} onClick={(event) => { event.stopPropagation(); onClaim(); }}>
       {claimed ? <><Check size={13} /> CLAIMED</> : locked ? <><LockKeyhole size={12} /> PREMIUM</> : unlocked ? 'CLAIM' : <><LockKeyhole size={11} /> LOCKED</>}

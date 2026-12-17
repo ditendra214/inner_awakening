@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none">
+  <defs>
+    <linearGradient id="gold" x1="20" y1="10" x2="72" y2="87" gradientUnits="userSpaceOnUse"><stop stop-color="#FFF3A8"/><stop offset=".28" stop-color="#F8C84F"/><stop offset=".66" stop-color="#D98821"/><stop offset="1" stop-color="#8C4818"/></linearGradient>
+    <linearGradient id="edge" x1="18" y1="25" x2="80" y2="73" gradientUnits="userSpaceOnUse"><stop stop-color="#FFEBA0"/><stop offset=".55" stop-color="#D99028"/><stop offset="1" stop-color="#8A4718"/></linearGradient>
+    <filter id="glow" x="2" y="2" width="92" height="92" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="4"/></filter>
+  </defs>
+  <circle cx="48" cy="48" r="35" fill="#FFC94E" opacity=".25" filter="url(#glow)"/>
+  <path d="M17 57c0 8 13 15 31 15s31-7 31-15v8c0 8-13 15-31 15S17 73 17 65v-8Z" fill="#9A501B" stroke="#F6C76A" stroke-width="3"/>
+  <ellipse cx="48" cy="57" rx="31" ry="15" fill="url(#edge)" stroke="#FFE8A0" stroke-width="3"/>
+  <ellipse cx="48" cy="47" rx="31" ry="15" fill="#B86A1C" stroke="#F6C76A" stroke-width="3"/>
+  <path d="M17 38c0 8 13 15 31 15s31-7 31-15v8c0 8-13 15-31 15s-31-7-31-15v-8Z" fill="#C27B24" stroke="#F9D276" stroke-width="3"/>
+  <ellipse cx="48" cy="38" rx="31" ry="15" fill="url(#gold)" stroke="#FFF0B4" stroke-width="3"/>
+  <circle cx="48" cy="38" r="10" fill="#D38B27" stroke="#8C4D17" stroke-width="2"/>
+  <path d="m48 29 2.6 5.5 6 .9-4.3 4.2 1 6-5.3-2.8-5.3 2.8 1-6-4.3-4.2 6-.9L48 29Z" fill="#FFE9A0"/>
+</svg>

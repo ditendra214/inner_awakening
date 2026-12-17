@@ -111,9 +111,7 @@ const GameClientViewport = () => {
         )}
 
         {currentPage === 'missions' && (
-          <SubPageWrapper>
-            <PlayView />
-          </SubPageWrapper>
+          <PlayView />
         )}
 
         {currentPage === 'events' && (
