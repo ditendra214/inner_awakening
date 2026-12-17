@@ -17,8 +17,6 @@ export const generateFitnessClips = (rootObject) => {
   let spineName = '';
   let hipsBone = null;
   let spineBone = null;
-  let leftShoulderBone = null;
-  let rightShoulderBone = null;
   let leftArmName = '';
   let rightArmName = '';
   let leftForeArmName = '';
@@ -27,10 +25,17 @@ export const generateFitnessClips = (rootObject) => {
   let rightUpLegName = '';
   let leftLegName = '';
   let rightLegName = '';
+  const restPositions = new Map();
+  const restRotations = new Map();
+  const bonesByName = new Map();
+  const worldToRigScale = 1 / Math.max(Math.abs(rootObject.scale?.x || 1), 0.001);
 
   rootObject.traverse(child => {
     if (child.isBone) {
       const lower = child.name.toLowerCase();
+      restPositions.set(child.name, child.position.clone());
+      restRotations.set(child.name, child.quaternion.clone());
+      bonesByName.set(child.name, child);
       if (lower.includes('hips')) {
         hipsName = child.name;
         hipsBone = child;
@@ -46,12 +51,39 @@ export const generateFitnessClips = (rootObject) => {
       else if (lower.includes('rightupleg')) rightUpLegName = child.name;
       else if (lower.includes('leftleg') && !lower.includes('up')) leftLegName = child.name;
       else if (lower.includes('rightleg') && !lower.includes('up')) rightLegName = child.name;
-      else if (lower.includes('leftshoulder')) leftShoulderBone = child;
-      else if (lower.includes('rightshoulder')) rightShoulderBone = child;
     }
   });
 
   const clips = [];
+  const addPositionOffsetTrack = (tracks, boneName, times, offsets) => {
+    const rest = restPositions.get(boneName) || new THREE.Vector3();
+    const values = [];
+    for (let i = 0; i < offsets.length; i += 3) {
+      values.push(
+        rest.x + offsets[i] * worldToRigScale,
+        rest.y + offsets[i + 1] * worldToRigScale,
+        rest.z + offsets[i + 2] * worldToRigScale
+      );
+    }
+    tracks.push(new THREE.VectorKeyframeTrack(`${boneName}.position`, times, values));
+  };
+  const addRotationOffsetTrack = (tracks, boneName, times, offsets) => {
+    const rest = restRotations.get(boneName) || new THREE.Quaternion();
+    const values = [];
+    for (let i = 0; i < offsets.length; i += 4) {
+      const offset = new THREE.Quaternion().fromArray(offsets, i);
+      const rotation = rest.clone().multiply(offset).normalize();
+      values.push(rotation.x, rotation.y, rotation.z, rotation.w);
+    }
+    tracks.push(new THREE.QuaternionKeyframeTrack(`${boneName}.quaternion`, times, values));
+  };
+  const addConstantRotationTrack = (tracks, boneName, times, rotation) => {
+    tracks.push(new THREE.QuaternionKeyframeTrack(
+      `${boneName}.quaternion`,
+      times,
+      times.flatMap(() => [rotation.x, rotation.y, rotation.z, rotation.w])
+    ));
+  };
 
   // A neutral, subtle breathing loop for rigs without an authored Idle clip.
   // Preserve the rig's actual rest transforms so differently authored avatars
@@ -62,7 +94,8 @@ export const generateFitnessClips = (rootObject) => {
     const restPosition = hipsBone.position.clone();
     const idleHips = [];
     [0, 0.012, 0, -0.012, 0].forEach((breath) => {
-      idleHips.push(restPosition.x, restPosition.y + breath, restPosition.z);
+      const rigBreath = breath * worldToRigScale;
+      idleHips.push(restPosition.x, restPosition.y + rigBreath, restPosition.z);
     });
     idleTracks.push(new THREE.VectorKeyframeTrack(`${hipsName}.position`, idleTimes, idleHips));
 
@@ -79,30 +112,39 @@ export const generateFitnessClips = (rootObject) => {
       ));
     }
 
-    // Many Mixamo exports, including Michelle, have a T-pose as the bind pose.
-    // Rotate each shoulder around the avatar's front-to-back axis so the arms
-    // settle naturally beside the torso during lobby idle.
-    [leftShoulderBone, rightShoulderBone].forEach((shoulder, index) => {
-      if (!shoulder) return;
-      const parentWorld = new THREE.Quaternion();
-      shoulder.parent?.getWorldQuaternion(parentWorld);
-      const side = index === 0 ? -1 : 1;
+    // Mixamo's arm bones extend along the local X axis. A rest-pose T-pose
+    // looks stiff in the small lobby preview, so lower both upper arms from
+    // the bind pose and keep the shoulders themselves at their authored rest.
+    [leftArmName, rightArmName].forEach((armName, index) => {
+      if (!armName) return;
+      const direction = index === 0 ? -1 : 1;
       const worldDrop = new THREE.Quaternion().setFromAxisAngle(
-        new THREE.Vector3(0, 0, 1),
-        side * 0.72
+        new THREE.Vector3(0, 0, 1), direction * 0.82
       );
-      const relaxedRotation = parentWorld.clone().invert()
+      const armBone = bonesByName.get(armName);
+      const parentWorld = new THREE.Quaternion();
+      armBone?.parent?.getWorldQuaternion(parentWorld);
+      const relaxedArm = parentWorld.clone().invert()
         .multiply(worldDrop)
         .multiply(parentWorld)
-        .multiply(shoulder.quaternion)
+        .multiply(restRotations.get(armName) || new THREE.Quaternion())
         .normalize();
-      idleTracks.push(new THREE.QuaternionKeyframeTrack(
-        `${shoulder.name}.quaternion`,
-        idleTimes,
-        idleTimes.flatMap(() => [
-          relaxedRotation.x, relaxedRotation.y, relaxedRotation.z, relaxedRotation.w
-        ])
-      ));
+      const forearmName = index === 0 ? leftForeArmName : rightForeArmName;
+      const forearmBone = bonesByName.get(forearmName);
+      const forearmParentWorld = new THREE.Quaternion();
+      forearmBone?.parent?.getWorldQuaternion(forearmParentWorld);
+      const forearmWorldDrop = new THREE.Quaternion().setFromAxisAngle(
+        new THREE.Vector3(0, 0, 1), direction * 0.14
+      );
+      const relaxedForearm = forearmParentWorld.clone().invert()
+        .multiply(forearmWorldDrop)
+        .multiply(forearmParentWorld)
+        .multiply(restRotations.get(forearmName) || new THREE.Quaternion())
+        .normalize();
+      addConstantRotationTrack(idleTracks, armName, idleTimes, relaxedArm);
+      if (forearmName) {
+        addConstantRotationTrack(idleTracks, forearmName, idleTimes, relaxedForearm);
+      }
     });
 
     clips.push(new THREE.AnimationClip('Idle', 3, idleTracks));
@@ -121,7 +163,7 @@ export const generateFitnessClips = (rootObject) => {
       0, -0.25, 0,
       0, 0, 0
     ];
-    squatTracks.push(new THREE.VectorKeyframeTrack(`${hipsName}.position`, times, hipsY));
+    addPositionOffsetTrack(squatTracks, hipsName, times, hipsY);
 
     // Spine tilt forward slightly during squat
     const qSpineNeutral = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0);
@@ -133,7 +175,7 @@ export const generateFitnessClips = (rootObject) => {
       qSpineNeutral.x, qSpineNeutral.y, qSpineNeutral.z, qSpineNeutral.w,
       qSpineNeutral.x, qSpineNeutral.y, qSpineNeutral.z, qSpineNeutral.w,
     ];
-    squatTracks.push(new THREE.QuaternionKeyframeTrack(`${spineName}.quaternion`, times, spineQuats));
+    addRotationOffsetTrack(squatTracks, spineName, times, spineQuats);
 
     // Arms raise forward for balance
     if (leftArmName && rightArmName) {
@@ -155,8 +197,8 @@ export const generateFitnessClips = (rootObject) => {
         qArmNeutral.x, qArmNeutral.y, qArmNeutral.z, qArmNeutral.w,
         qArmNeutral.x, qArmNeutral.y, qArmNeutral.z, qArmNeutral.w,
       ];
-      squatTracks.push(new THREE.QuaternionKeyframeTrack(`${leftArmName}.quaternion`, times, armLQuats));
-      squatTracks.push(new THREE.QuaternionKeyframeTrack(`${rightArmName}.quaternion`, times, armRQuats));
+      addRotationOffsetTrack(squatTracks, leftArmName, times, armLQuats);
+      addRotationOffsetTrack(squatTracks, rightArmName, times, armRQuats);
     }
 
     clips.push(new THREE.AnimationClip('Squat', 2.0, squatTracks));
@@ -175,7 +217,7 @@ export const generateFitnessClips = (rootObject) => {
       0, 0.18, 0,
       0, 0, 0
     ];
-    jjTracks.push(new THREE.VectorKeyframeTrack(`${hipsName}.position`, jjTimes, hipsBounce));
+    addPositionOffsetTrack(jjTracks, hipsName, jjTimes, hipsBounce);
 
     // Arms swing open and closed
     const qArmDown = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), 0);
@@ -196,8 +238,8 @@ export const generateFitnessClips = (rootObject) => {
       qArmUpR.x, qArmUpR.y, qArmUpR.z, qArmUpR.w,
       qArmDown.x, qArmDown.y, qArmDown.z, qArmDown.w,
     ];
-    jjTracks.push(new THREE.QuaternionKeyframeTrack(`${leftArmName}.quaternion`, jjTimes, jjArmL));
-    jjTracks.push(new THREE.QuaternionKeyframeTrack(`${rightArmName}.quaternion`, jjTimes, jjArmR));
+    addRotationOffsetTrack(jjTracks, leftArmName, jjTimes, jjArmL);
+    addRotationOffsetTrack(jjTracks, rightArmName, jjTimes, jjArmR);
 
     // Legs spread open and closed
     const qLegIn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), 0);
@@ -218,8 +260,8 @@ export const generateFitnessClips = (rootObject) => {
       qLegOutR.x, qLegOutR.y, qLegOutR.z, qLegOutR.w,
       qLegIn.x, qLegIn.y, qLegIn.z, qLegIn.w,
     ];
-    jjTracks.push(new THREE.QuaternionKeyframeTrack(`${leftUpLegName}.quaternion`, jjTimes, jjLegL));
-    jjTracks.push(new THREE.QuaternionKeyframeTrack(`${rightUpLegName}.quaternion`, jjTimes, jjLegR));
+    addRotationOffsetTrack(jjTracks, leftUpLegName, jjTimes, jjLegL);
+    addRotationOffsetTrack(jjTracks, rightUpLegName, jjTimes, jjLegR);
 
     clips.push(new THREE.AnimationClip('JumpingJack', 1.2, jjTracks));
   }
@@ -238,7 +280,7 @@ export const generateFitnessClips = (rootObject) => {
       qSpineProud.x, qSpineProud.y, qSpineProud.z, qSpineProud.w,
       qSpineProud.x, qSpineProud.y, qSpineProud.z, qSpineProud.w,
     ];
-    vicTracks.push(new THREE.QuaternionKeyframeTrack(`${spineName}.quaternion`, vicTimes, vicSpine));
+    addRotationOffsetTrack(vicTracks, spineName, vicTimes, vicSpine);
 
     // Both arms raised high in champion V-shape
     const qVicArmL = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.4, 0, 2.3));
@@ -258,8 +300,8 @@ export const generateFitnessClips = (rootObject) => {
       qVicArmR.x, qVicArmR.y, qVicArmR.z, qVicArmR.w,
       qVicArmR.x, qVicArmR.y, qVicArmR.z, qVicArmR.w,
     ];
-    vicTracks.push(new THREE.QuaternionKeyframeTrack(`${leftArmName}.quaternion`, vicTimes, vicArmL));
-    vicTracks.push(new THREE.QuaternionKeyframeTrack(`${rightArmName}.quaternion`, vicTimes, vicArmR));
+    addRotationOffsetTrack(vicTracks, leftArmName, vicTimes, vicArmL);
+    addRotationOffsetTrack(vicTracks, rightArmName, vicTimes, vicArmR);
 
     clips.push(new THREE.AnimationClip('Victory', 2.4, vicTracks));
   }
@@ -268,59 +310,49 @@ export const generateFitnessClips = (rootObject) => {
   if (hipsName && leftArmName && rightArmName && leftUpLegName && rightUpLegName) {
     const wTracks = [];
     const wTimes = [0, 0.3, 0.6, 0.9, 1.2];
-    wTracks.push(
-      new THREE.VectorKeyframeTrack(`${hipsName}.position`, wTimes, [
+    addPositionOffsetTrack(wTracks, hipsName, wTimes, [
         0, 0, 0,
         0, 0.03, 0,
         0, 0, 0,
         0, 0.03, 0,
         0, 0, 0
-      ])
-    );
+      ]);
 
     const qLegFwd = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.42);
     const qLegBack = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.38);
     const qNeutral = new THREE.Quaternion();
 
-    wTracks.push(
-      new THREE.QuaternionKeyframeTrack(`${leftUpLegName}.quaternion`, wTimes, [
+    addRotationOffsetTrack(wTracks, leftUpLegName, wTimes, [
         qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w,
         qLegFwd.x, qLegFwd.y, qLegFwd.z, qLegFwd.w,
         qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w,
         qLegBack.x, qLegBack.y, qLegBack.z, qLegBack.w,
         qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w
-      ])
-    );
-    wTracks.push(
-      new THREE.QuaternionKeyframeTrack(`${rightUpLegName}.quaternion`, wTimes, [
+      ]);
+    addRotationOffsetTrack(wTracks, rightUpLegName, wTimes, [
         qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w,
         qLegBack.x, qLegBack.y, qLegBack.z, qLegBack.w,
         qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w,
         qLegFwd.x, qLegFwd.y, qLegFwd.z, qLegFwd.w,
         qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w
-      ])
-    );
+      ]);
 
     const qArmSwingF = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.32);
     const qArmSwingB = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.28);
-    wTracks.push(
-      new THREE.QuaternionKeyframeTrack(`${leftArmName}.quaternion`, wTimes, [
+    addRotationOffsetTrack(wTracks, leftArmName, wTimes, [
         qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w,
         qArmSwingB.x, qArmSwingB.y, qArmSwingB.z, qArmSwingB.w,
         qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w,
         qArmSwingF.x, qArmSwingF.y, qArmSwingF.z, qArmSwingF.w,
         qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w
-      ])
-    );
-    wTracks.push(
-      new THREE.QuaternionKeyframeTrack(`${rightArmName}.quaternion`, wTimes, [
+      ]);
+    addRotationOffsetTrack(wTracks, rightArmName, wTimes, [
         qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w,
         qArmSwingF.x, qArmSwingF.y, qArmSwingF.z, qArmSwingF.w,
         qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w,
         qArmSwingB.x, qArmSwingB.y, qArmSwingB.z, qArmSwingB.w,
         qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w
-      ])
-    );
+      ]);
 
     clips.push(new THREE.AnimationClip('Walk', 1.2, wTracks));
   }
@@ -329,69 +361,57 @@ export const generateFitnessClips = (rootObject) => {
   if (hipsName && spineName && leftArmName && rightArmName && leftUpLegName && rightUpLegName) {
     const rTracks = [];
     const rTimes = [0, 0.18, 0.36, 0.54, 0.72];
-    rTracks.push(
-      new THREE.VectorKeyframeTrack(`${hipsName}.position`, rTimes, [
+    addPositionOffsetTrack(rTracks, hipsName, rTimes, [
         0, 0, 0,
         0, 0.08, 0,
         0, 0, 0,
         0, 0.08, 0,
         0, 0, 0
-      ])
-    );
+      ]);
     const qLean = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.18);
-    rTracks.push(
-      new THREE.QuaternionKeyframeTrack(`${spineName}.quaternion`, rTimes, [
+    addRotationOffsetTrack(rTracks, spineName, rTimes, [
         qLean.x, qLean.y, qLean.z, qLean.w,
         qLean.x, qLean.y, qLean.z, qLean.w,
         qLean.x, qLean.y, qLean.z, qLean.w,
         qLean.x, qLean.y, qLean.z, qLean.w,
         qLean.x, qLean.y, qLean.z, qLean.w
-      ])
-    );
+      ]);
 
     const qRunLegF = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.85);
     const qRunLegB = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.72);
     const qNeutral = new THREE.Quaternion();
 
-    rTracks.push(
-      new THREE.QuaternionKeyframeTrack(`${leftUpLegName}.quaternion`, rTimes, [
+    addRotationOffsetTrack(rTracks, leftUpLegName, rTimes, [
         qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w,
         qRunLegF.x, qRunLegF.y, qRunLegF.z, qRunLegF.w,
         qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w,
         qRunLegB.x, qRunLegB.y, qRunLegB.z, qRunLegB.w,
         qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w
-      ])
-    );
-    rTracks.push(
-      new THREE.QuaternionKeyframeTrack(`${rightUpLegName}.quaternion`, rTimes, [
+      ]);
+    addRotationOffsetTrack(rTracks, rightUpLegName, rTimes, [
         qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w,
         qRunLegB.x, qRunLegB.y, qRunLegB.z, qRunLegB.w,
         qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w,
         qRunLegF.x, qRunLegF.y, qRunLegF.z, qRunLegF.w,
         qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w
-      ])
-    );
+      ]);
 
     const qRunArmF = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.78);
     const qRunArmB = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.72);
-    rTracks.push(
-      new THREE.QuaternionKeyframeTrack(`${leftArmName}.quaternion`, rTimes, [
+    addRotationOffsetTrack(rTracks, leftArmName, rTimes, [
         qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w,
         qRunArmB.x, qRunArmB.y, qRunArmB.z, qRunArmB.w,
         qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w,
         qRunArmF.x, qRunArmF.y, qRunArmF.z, qRunArmF.w,
         qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w
-      ])
-    );
-    rTracks.push(
-      new THREE.QuaternionKeyframeTrack(`${rightArmName}.quaternion`, rTimes, [
+      ]);
+    addRotationOffsetTrack(rTracks, rightArmName, rTimes, [
         qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w,
         qRunArmF.x, qRunArmF.y, qRunArmF.z, qRunArmF.w,
         qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w,
         qRunArmB.x, qRunArmB.y, qRunArmB.z, qRunArmB.w,
         qNeutral.x, qNeutral.y, qNeutral.z, qNeutral.w
-      ])
-    );
+      ]);
 
     clips.push(new THREE.AnimationClip('Run', 0.72, rTracks));
   }

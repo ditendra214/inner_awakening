@@ -1,0 +1,352 @@
+.inventory-screen {
+  --inv-cyan: #54efff;
+  --inv-cyan-soft: rgba(62, 218, 240, 0.2);
+  --inv-pink: #fa62d0;
+  --inv-gold: #ffc954;
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  color: #eefaff;
+  background: #050b15;
+  font-family: "Rajdhani", "Arial Narrow", sans-serif;
+}
+
+.inventory-screen *,
+.inventory-screen *::before,
+.inventory-screen *::after { box-sizing: border-box; }
+
+.inventory-screen button,
+.inventory-screen input { font: inherit; }
+.inventory-screen button { color: inherit; cursor: pointer; }
+
+.inventory-city-bg,
+.inventory-vignette { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.inventory-city-bg {
+  z-index: 0;
+  object-fit: cover;
+  opacity: 0.9;
+  transform: scale(1.025);
+  animation: inventory-city-drift 48s ease-in-out infinite alternate;
+}
+.inventory-vignette {
+  z-index: 0;
+  background:
+    radial-gradient(ellipse at 51% 46%, rgba(5, 15, 31, 0.02), rgba(2, 7, 16, 0.18) 68%),
+    linear-gradient(90deg, rgba(2, 7, 15, 0.02), rgba(2, 8, 17, 0.24) 22%, rgba(2, 7, 15, 0.28) 78%, rgba(2, 7, 15, 0.02)),
+    linear-gradient(180deg, rgba(2, 7, 14, 0.14), transparent 28%, rgba(2, 7, 14, 0.28));
+}
+
+.inventory-topbar {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  height: 76px;
+  padding: 0 24px;
+  border-bottom: 1px solid rgba(93, 230, 248, 0.52);
+  background: linear-gradient(90deg, rgba(4, 15, 27, 0.96), rgba(5, 14, 27, 0.88) 72%, rgba(11, 14, 30, 0.78));
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45), 0 1px 15px rgba(26, 219, 242, 0.15);
+  backdrop-filter: blur(16px);
+}
+.inventory-brand-group,
+.inventory-topbar-meta { display: flex; align-items: center; }
+.inventory-brand-group { gap: 12px; min-width: 0; }
+.inventory-back-button {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(82, 222, 245, 0.48);
+  background: rgba(10, 35, 54, 0.75);
+  color: #baf8ff;
+  transition: background 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+}
+.inventory-back-button:hover { transform: translateX(-2px); background: rgba(17, 79, 98, 0.9); box-shadow: 0 0 18px rgba(48, 225, 247, 0.3); }
+.inventory-brand-mark {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  color: #050b14;
+  background: linear-gradient(135deg, #88f7ff, #25bfd6 60%, #246b8b);
+  clip-path: polygon(18% 0, 82% 0, 100% 18%, 100% 82%, 82% 100%, 18% 100%, 0 82%, 0 18%);
+  font: 900 15px "Orbitron", sans-serif;
+  box-shadow: 0 0 22px rgba(51, 228, 248, 0.42);
+}
+.inventory-brand-copy { min-width: 0; }
+.inventory-brand-copy h1 { margin: 1px 0 0; color: #f2fcff; font: 800 22px/1 "Orbitron", "Rajdhani", sans-serif; letter-spacing: 0.08em; }
+.inventory-eyebrow { display: block; color: #73dbea; font: 700 9px/1.3 "Rajdhani", sans-serif; letter-spacing: 0.18em; }
+.inventory-topbar-meta { justify-content: flex-end; gap: 10px; min-width: 0; }
+.inventory-level-chip,
+.inventory-credits-chip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 12px;
+  white-space: nowrap;
+  border: 1px solid rgba(78, 207, 236, 0.4);
+  background: rgba(4, 23, 40, 0.8);
+  color: #dffaff;
+  font: 800 12px "Rajdhani", sans-serif;
+  letter-spacing: 0.07em;
+}
+.inventory-level-chip svg { color: var(--inv-pink); }
+.inventory-credits-chip { border-color: rgba(255, 201, 84, 0.56); color: #ffe5a3; font-size: 14px; }
+.inventory-credits-chip svg { color: var(--inv-gold); filter: drop-shadow(0 0 5px rgba(255, 201, 84, 0.7)); }
+.inventory-credits-chip small { color: #c9dbe3; font-size: 8px; }
+.inventory-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: clamp(190px, 19vw, 300px);
+  height: 38px;
+  padding: 0 11px;
+  border: 1px solid rgba(90, 214, 240, 0.42);
+  background: rgba(2, 11, 22, 0.75);
+  color: #70e6f6;
+}
+.inventory-search:focus-within { border-color: var(--inv-cyan); box-shadow: 0 0 14px rgba(43, 213, 242, 0.2); }
+.inventory-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: white; font-size: 13px; }
+.inventory-search input::placeholder { color: #668493; }
+.inventory-search button { border: 0; background: none; color: #a9c4d0; font-size: 20px; }
+
+.inventory-layout {
+  position: absolute;
+  z-index: 1;
+  inset: 88px 22px 16px;
+  display: grid;
+  grid-template-columns: minmax(205px, 238px) minmax(0, 1fr) minmax(280px, 326px);
+  gap: 12px;
+  min-height: 0;
+}
+.inventory-player-column,
+.inventory-inspector-column { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.inventory-glass-panel,
+.inventory-vault-panel {
+  border: 1px solid rgba(82, 221, 242, 0.56);
+  background: linear-gradient(145deg, rgba(5, 23, 40, 0.68), rgba(3, 12, 25, 0.62));
+  box-shadow: 0 0 24px rgba(0, 178, 209, 0.13), inset 0 0 22px rgba(9, 137, 166, 0.08);
+  backdrop-filter: blur(13px);
+}
+.inventory-player-column .inventory-glass-panel { padding: 13px; }
+.inventory-stats-panel { flex: 0 0 auto; }
+.inventory-panel-heading { display: flex; align-items: center; gap: 9px; min-width: 0; padding-bottom: 10px; border-bottom: 1px solid rgba(108, 213, 230, 0.2); }
+.inventory-heading-icon { width: 29px; height: 29px; display: grid; place-items: center; flex: 0 0 auto; border: 1px solid rgba(74, 233, 249, 0.6); color: #69f2ff; background: rgba(0, 193, 220, 0.12); }
+.inventory-heading-icon.magenta { color: #fc84dd; border-color: rgba(250, 98, 208, 0.6); background: rgba(214, 50, 176, 0.12); }
+.inventory-panel-heading div { min-width: 0; flex: 1; }
+.inventory-panel-heading small { display: block; color: #78bdca; font-size: 8px; font-weight: 700; letter-spacing: 0.14em; }
+.inventory-panel-heading h2 { margin: 2px 0 0; font: 800 12px "Orbitron", sans-serif; letter-spacing: 0.04em; }
+.inventory-live-dot { display: flex; align-items: center; gap: 5px; color: #79ffd2; font: 800 8px "Orbitron", sans-serif; }
+.inventory-live-dot::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #3cffb1; box-shadow: 0 0 8px #3cffb1; }
+.inventory-level-row { display: flex; align-items: baseline; gap: 9px; padding: 12px 0 7px; color: #9bb9c5; font: 700 10px "Orbitron", sans-serif; letter-spacing: 0.08em; }
+.inventory-level-row b { color: #dffaff; font-size: 22px; }
+.inventory-level-row i { margin-left: auto; color: #6fe6f5; font: normal 700 8px "Rajdhani", sans-serif; }
+.inventory-health-row { display: flex; justify-content: space-between; align-items: center; color: #a7c7d4; font: 700 10px "Rajdhani", sans-serif; }
+.inventory-health-row span { display: flex; gap: 5px; align-items: center; }
+.inventory-health-row svg { color: #fa6b9c; }
+.inventory-health-row b { color: #e6fbff; font: 700 10px "Rajdhani", sans-serif; }
+.inventory-health-track { height: 5px; margin: 5px 0 10px; background: rgba(92, 143, 161, 0.22); }
+.inventory-health-track i { display: block; width: 100%; height: 100%; background: linear-gradient(90deg, #fa5f9a, #ff9a8b); box-shadow: 0 0 9px rgba(250, 95, 154, 0.45); }
+.inventory-stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.inventory-stat-grid div { display: flex; align-items: center; justify-content: space-between; min-height: 33px; padding: 0 8px; border: 1px solid rgba(100, 192, 213, 0.2); background: rgba(4, 19, 33, 0.72); }
+.inventory-stat-grid small { color: #84aebb; font-size: 8px; font-weight: 700; letter-spacing: 0.05em; }
+.inventory-stat-grid b { color: #7ff3ff; font: 800 14px "Orbitron", sans-serif; }
+.inventory-slots-panel { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.inventory-slot-count { color: #72e7f4; font: 800 10px "Orbitron", sans-serif; }
+.inventory-slot-list { display: flex; flex-direction: column; gap: 5px; margin-top: 8px; overflow-y: auto; }
+.inventory-slot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 5px 7px;
+  text-align: left;
+  border: 1px solid rgba(87, 193, 212, 0.28);
+  background: linear-gradient(90deg, rgba(8, 31, 47, 0.88), rgba(3, 17, 31, 0.75));
+  transition: border-color 150ms ease, background 150ms ease, transform 150ms ease;
+}
+.inventory-slot:hover,
+.inventory-slot.filled { border-color: rgba(82, 225, 241, 0.7); background: rgba(9, 44, 59, 0.84); }
+.inventory-slot:hover { transform: translateX(2px); }
+.inventory-slot-glyph { width: 31px; height: 34px; display: grid; place-items: center; flex: 0 0 auto; color: #56e7f4; border: 1px solid rgba(83, 219, 236, 0.38); background: rgba(0, 162, 188, 0.1); font-size: 18px; }
+.inventory-slot.filled .inventory-slot-glyph { color: var(--inv-gold); border-color: rgba(255, 201, 84, 0.48); }
+.inventory-slot-copy { flex: 1; min-width: 0; }
+.inventory-slot-copy small,
+.inventory-slot-copy b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inventory-slot-copy small { color: #84aeba; font-size: 8px; font-weight: 700; letter-spacing: 0.09em; }
+.inventory-slot-copy b { margin-top: 2px; color: #c5dce3; font-size: 10px; font-weight: 800; }
+.inventory-slot.filled .inventory-slot-copy b { color: #f5fcff; }
+.inventory-slot-status { color: #69f5ce; }
+.inventory-loadout-foot { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 10px; color: #80a6b5; font: 700 8px "Orbitron", sans-serif; letter-spacing: 0.07em; }
+.inventory-loadout-foot b { display: flex; align-items: center; gap: 5px; color: #74f4c7; }
+.inventory-loadout-foot i { width: 5px; height: 5px; border-radius: 50%; background: #56f5be; box-shadow: 0 0 6px #56f5be; }
+
+.inventory-vault-panel { min-height: 0; display: flex; flex-direction: column; overflow: hidden; border-color: rgba(83, 213, 237, 0.66); }
+.inventory-vault-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 15px 17px 11px; border-bottom: 1px solid rgba(87, 206, 229, 0.23); }
+.inventory-vault-header h2 { margin: 4px 0 0; font: 900 19px "Orbitron", sans-serif; letter-spacing: 0.06em; }
+.inventory-vault-header h2 span { color: #7898a8; font: 600 10px "Rajdhani", sans-serif; letter-spacing: 0.08em; }
+.inventory-equipped-toggle { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 9px; border: 1px solid rgba(79, 204, 226, 0.38); background: rgba(2, 16, 28, 0.75); color: #a9cad4; font: 800 9px "Orbitron", sans-serif; white-space: nowrap; }
+.inventory-equipped-toggle:hover,
+.inventory-equipped-toggle.selected { color: #e4fcff; border-color: var(--inv-cyan); box-shadow: 0 0 12px rgba(75, 224, 246, 0.18); }
+.inventory-category-strip { display: flex; gap: 4px; padding: 9px 12px; overflow-x: auto; border-bottom: 1px solid rgba(87, 206, 229, 0.2); scrollbar-width: thin; scrollbar-color: #22798b transparent; }
+.inventory-category-strip button { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; min-height: 29px; padding: 0 9px; border: 1px solid transparent; background: transparent; color: #8eafbd; font: 800 9px "Orbitron", sans-serif; letter-spacing: 0.05em; transition: color 140ms ease, background 140ms ease, border-color 140ms ease; }
+.inventory-category-strip button:hover { color: #e9fcff; background: rgba(27, 114, 132, 0.18); }
+.inventory-category-strip button.active { color: #041219; border-color: #9bf7ff; background: linear-gradient(90deg, #3bd7ea, #9af7ff); box-shadow: 0 0 14px rgba(61, 220, 239, 0.3); }
+.inventory-category-strip button span { min-width: 17px; padding: 2px 4px; border-radius: 2px; background: rgba(1, 23, 32, 0.18); text-align: center; font-size: 8px; }
+.inventory-grid-scroll { min-height: 0; flex: 1; overflow-y: auto; padding: 11px; scrollbar-color: #1c7185 rgba(3, 12, 23, 0.4); scrollbar-width: thin; }
+.inventory-item-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-content: start; gap: 8px; }
+.inventory-item-card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 116px;
+  padding: 12px 7px 8px;
+  overflow: hidden;
+  border: 1px solid rgba(86, 173, 193, 0.45);
+  background: linear-gradient(145deg, rgba(8, 31, 47, 0.9), rgba(3, 13, 26, 0.88));
+  color: #deeff5;
+  text-align: center;
+  animation: inventory-item-enter 420ms both;
+  animation-delay: var(--item-delay, 0ms);
+  transition: transform 160ms ease, border-color 160ms ease, background 160ms ease, box-shadow 160ms ease;
+}
+.inventory-item-card::before { content: ''; position: absolute; z-index: -1; inset: 0; opacity: 0; background: radial-gradient(circle at 50% 35%, rgba(0, 232, 255, 0.2), transparent 70%); transition: opacity 160ms ease; }
+.inventory-item-card:hover { z-index: 1; transform: translateY(-3px); border-color: #6ef1ff; box-shadow: 0 0 18px rgba(31, 212, 236, 0.24); }
+.inventory-item-card:hover::before,
+.inventory-item-card.selected::before { opacity: 1; }
+.inventory-item-card.selected { border-color: #91f5ff; background: linear-gradient(145deg, rgba(8, 59, 75, 0.94), rgba(4, 23, 38, 0.96)); box-shadow: 0 0 17px rgba(41, 221, 244, 0.24), inset 0 0 13px rgba(39, 214, 239, 0.1); }
+.inventory-item-card.rarity-epic { border-color: rgba(206, 128, 255, 0.58); }
+.inventory-item-card.rarity-legendary,
+.inventory-item-card.rarity-mythic { border-color: rgba(255, 197, 79, 0.62); }
+.inventory-item-card.rarity-rare { border-color: rgba(74, 220, 246, 0.56); }
+.inventory-item-card.locked { filter: saturate(0.55); }
+.inventory-item-quantity { position: absolute; top: 6px; left: 7px; color: #89a7b6; font: 700 7px "Orbitron", sans-serif; letter-spacing: 0.07em; }
+.inventory-item-icon { display: grid; place-items: center; width: 46px; height: 46px; margin-top: 2px; border: 1px solid rgba(65, 208, 231, 0.31); background: radial-gradient(circle, rgba(24, 114, 142, 0.32), rgba(3, 19, 32, 0.75)); filter: drop-shadow(0 0 7px rgba(59, 222, 242, 0.32)); font-size: 27px; transition: transform 180ms ease, filter 180ms ease; }
+.inventory-item-card:hover .inventory-item-icon { transform: scale(1.08); filter: drop-shadow(0 0 11px rgba(84, 239, 255, 0.7)); }
+.inventory-item-name { display: -webkit-box; width: 100%; min-height: 25px; overflow: hidden; color: #e2f3f7; font-size: 10px; font-weight: 800; line-height: 1.15; text-overflow: ellipsis; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.inventory-item-rarity { color: #61d7e7; font: 700 7px "Orbitron", sans-serif; letter-spacing: 0.11em; }
+.rarity-epic .inventory-item-rarity { color: #d9a3ff; }
+.rarity-legendary .inventory-item-rarity,
+.rarity-mythic .inventory-item-rarity { color: #ffd375; }
+.inventory-equipped-ribbon { position: absolute; right: -20px; top: 17px; display: flex; align-items: center; gap: 2px; width: 74px; justify-content: center; transform: rotate(37deg); color: #06231a; background: #72f2c6; font: 900 6px "Orbitron", sans-serif; }
+.inventory-lock-mark { position: absolute; right: 7px; top: 6px; color: #9ab0bc; }
+.inventory-empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 260px; gap: 8px; color: #7e9eac; }
+.inventory-empty-state svg { color: #56ddeb; }
+.inventory-empty-state b { color: #d8edf2; font: 800 12px "Orbitron", sans-serif; }
+.inventory-empty-state span { font-size: 12px; }
+.inventory-vault-footer { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 13px; border-top: 1px solid rgba(83, 213, 237, 0.27); background: rgba(2, 11, 20, 0.72); color: #8cb7c2; font: 700 8px "Orbitron", sans-serif; letter-spacing: 0.08em; }
+.inventory-vault-footer > span { display: flex; align-items: center; gap: 6px; margin-right: auto; }
+.inventory-vault-footer i { width: 5px; height: 5px; border-radius: 50%; background: #55edbf; box-shadow: 0 0 7px #55edbf; }
+.inventory-vault-footer b { color: #d9f6fa; }
+.inventory-vault-footer b span { color: #7895a2; }
+.inventory-vault-footer svg { color: #6bcbd9; }
+
+.inventory-preview-panel { flex: 0 0 47%; min-height: 250px; display: flex; flex-direction: column; overflow: hidden; border-color: rgba(237, 92, 207, 0.5); }
+.inventory-preview-heading { display: flex; align-items: center; justify-content: space-between; min-height: 31px; padding: 0 11px; border-bottom: 1px solid rgba(229, 93, 207, 0.24); color: #f48edc; font: 800 9px "Orbitron", sans-serif; letter-spacing: 0.12em; }
+.inventory-preview-heading span { display: flex; align-items: center; gap: 7px; }
+.inventory-preview-heading i { width: 6px; height: 6px; border-radius: 50%; background: #55f0be; box-shadow: 0 0 8px #55f0be; }
+.inventory-preview-heading b { color: #b9d5df; }
+.inventory-preview-model { position: relative; flex: 1; min-height: 180px; overflow: hidden; background: radial-gradient(ellipse at 50% 78%, rgba(15, 137, 195, 0.36), transparent 52%), linear-gradient(180deg, rgba(11, 24, 41, 0.45), rgba(2, 10, 21, 0.25)); }
+.inventory-preview-model::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, transparent 60%, rgba(3, 12, 22, 0.6)); }
+.inventory-preview-aura { position: absolute; width: 190px; height: 190px; left: 50%; bottom: -75px; border: 1px solid rgba(72, 237, 250, 0.65); border-radius: 50%; transform: translateX(-50%); box-shadow: 0 0 16px rgba(62, 217, 237, 0.38), inset 0 0 17px rgba(46, 190, 217, 0.18); animation: inventory-aura-pulse 3.8s ease-in-out infinite; }
+.inventory-character-viewer { position: absolute !important; inset: 0; z-index: 1; }
+.inventory-preview-label { position: absolute; z-index: 3; bottom: 7px; left: 0; right: 0; color: #9debf4; text-align: center; font: 800 8px "Orbitron", sans-serif; letter-spacing: 0.18em; pointer-events: none; text-shadow: 0 1px 6px #03111a; }
+.inventory-preview-switch { display: flex; gap: 6px; padding: 7px 9px; border-top: 1px solid rgba(225, 104, 206, 0.22); background: rgba(3, 11, 22, 0.7); }
+.inventory-preview-switch button { flex: 1; height: 26px; border: 1px solid rgba(117, 167, 184, 0.25); background: rgba(7, 22, 34, 0.7); color: #8aabb8; font: 800 8px "Orbitron", sans-serif; letter-spacing: 0.07em; }
+.inventory-preview-switch button.active { color: #07101b; border-color: #8ef4ff; background: linear-gradient(90deg, #44cfe3, #a1f8ff); box-shadow: 0 0 12px rgba(80, 224, 243, 0.22); }
+.inventory-item-inspector { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 12px; overflow-y: auto; border-color: rgba(78, 214, 232, 0.45); }
+.inventory-inspector-topline { display: flex; justify-content: space-between; align-items: center; color: #8bb5c3; font: 800 8px "Orbitron", sans-serif; letter-spacing: 0.13em; }
+.inventory-rarity-label { padding: 4px 6px; border: 1px solid rgba(101, 217, 235, 0.4); color: #76e5f1; }
+.rarity-text-epic { color: #d8a1ff; border-color: rgba(216, 161, 255, 0.55); }
+.rarity-text-legendary,
+.rarity-text-mythic { color: #ffd174; border-color: rgba(255, 209, 116, 0.58); }
+.inventory-selected-item-art { position: relative; display: grid; place-items: center; min-height: 70px; margin: 9px 0 5px; overflow: hidden; border: 1px solid rgba(79, 213, 230, 0.26); background: radial-gradient(ellipse at 50% 65%, rgba(0, 211, 232, 0.18), transparent 62%), rgba(2, 16, 29, 0.54); }
+.inventory-selected-item-art span { z-index: 1; font-size: 43px; filter: drop-shadow(0 0 12px rgba(70, 227, 244, 0.58)); animation: inventory-item-float 3s ease-in-out infinite; }
+.inventory-selected-item-art i { position: absolute; bottom: -24px; width: 100px; height: 34px; border: 1px solid rgba(76, 225, 242, 0.8); border-radius: 50%; box-shadow: 0 0 15px rgba(29, 207, 230, 0.42); }
+.inventory-item-inspector h2 { margin: 2px 0 5px; color: #f5fcff; font: 800 14px/1.15 "Orbitron", sans-serif; }
+.inventory-item-inspector p { margin: 0 0 8px; color: #a8c4cd; font-size: 11px; line-height: 1.35; }
+.inventory-bonus-list { display: flex; flex-wrap: wrap; gap: 5px; margin: 3px 0 9px; }
+.inventory-bonus-list span { display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px; border: 1px solid rgba(255, 198, 78, 0.3); background: rgba(184, 111, 20, 0.12); color: #ffd783; font: 700 8px "Rajdhani", sans-serif; }
+.inventory-bonus-list b { color: #fff0c3; }
+.inventory-unlock-note { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; color: #ffbe82; font-size: 10px; }
+.inventory-equip-button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px; width: 100%; margin-top: auto; border: 1px solid #e6ca77; background: linear-gradient(105deg, #ffc34a, #ffe08a 52%, #efa92e); color: #12151a !important; box-shadow: 0 0 17px rgba(248, 178, 48, 0.22); font: 900 9px "Orbitron", sans-serif; letter-spacing: 0.07em; transition: filter 150ms ease, transform 150ms ease; }
+.inventory-equip-button:hover { filter: brightness(1.1); transform: translateY(-1px); }
+.inventory-equip-button.equipped { border-color: #f277a5; background: linear-gradient(105deg, #7e244b, #c34b77); color: #fff0f5 !important; }
+.inventory-equip-button.locked { border-color: #6a8795; background: linear-gradient(105deg, #263746, #425769); color: #d9e7ed !important; }
+.inventory-empty-inspector { align-items: center; justify-content: center; gap: 10px; color: #93b2bf; text-align: center; font-size: 12px; }
+.inventory-empty-inspector svg { color: #6ce6f2; }
+.inventory-toast { position: absolute; z-index: 10; left: 50%; bottom: 21px; transform: translateX(-50%); padding: 9px 16px; border: 1px solid #64eaf8; background: rgba(3, 20, 34, 0.96); color: #e7fdff; box-shadow: 0 0 18px rgba(42, 211, 236, 0.3); font: 800 11px "Rajdhani", sans-serif; letter-spacing: 0.08em; animation: inventory-toast-in 180ms ease-out; }
+
+.inventory-screen button:focus-visible,
+.inventory-screen input:focus-visible { outline: 2px solid #ffe08a; outline-offset: 2px; }
+
+@keyframes inventory-item-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes inventory-item-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes inventory-aura-pulse { 0%, 100% { opacity: .45; transform: translateX(-50%) scale(.94); } 50% { opacity: .9; transform: translateX(-50%) scale(1.04); } }
+@keyframes inventory-city-drift { from { transform: scale(1.025) translateX(-.2%); } to { transform: scale(1.07) translateX(.2%); } }
+@keyframes inventory-toast-in { from { opacity: 0; transform: translate(-50%, 7px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+@media (max-width: 1280px) {
+  .inventory-layout { grid-template-columns: minmax(185px, 210px) minmax(0, 1fr) minmax(245px, 280px); gap: 9px; inset-inline: 22px; }
+  .inventory-item-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .inventory-topbar { padding-inline: 14px; }
+  .inventory-player-column .inventory-glass-panel { padding: 10px; }
+}
+
+@media (max-width: 900px) {
+  .inventory-screen { height: 100%; min-height: 100%; overflow-y: auto; }
+  .inventory-topbar { height: auto; min-height: 68px; flex-wrap: wrap; padding: 9px 12px; gap: 8px; }
+  .inventory-brand-mark { width: 34px; height: 34px; }
+  .inventory-brand-copy h1 { font-size: 17px; }
+  .inventory-topbar-meta { flex: 1 1 100%; justify-content: flex-start; flex-wrap: wrap; }
+  .inventory-search { flex: 1; min-width: 160px; }
+  .inventory-layout { position: relative; inset: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; padding: 10px; overflow: visible; }
+  .inventory-player-column { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); }
+  .inventory-slots-panel { min-height: 230px; }
+  .inventory-slot-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .inventory-vault-panel { min-height: 500px; }
+  .inventory-inspector-column { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); }
+  .inventory-preview-panel { min-height: 330px; }
+  .inventory-item-inspector { min-height: 330px; }
+}
+
+@media (max-width: 560px) {
+  .inventory-topbar-meta { gap: 6px; }
+  .inventory-level-chip, .inventory-credits-chip { height: 32px; padding-inline: 8px; font-size: 10px; }
+  .inventory-credits-chip small { display: none; }
+  .inventory-search { height: 34px; flex-basis: 100%; }
+  .inventory-player-column { grid-template-columns: minmax(0, 1fr); }
+  .inventory-slots-panel { min-height: 0; }
+  .inventory-slot-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .inventory-item-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .inventory-item-card { min-height: 104px; }
+  .inventory-item-name { font-size: 9px; }
+  .inventory-vault-header { padding: 11px 10px 8px; }
+  .inventory-vault-header h2 { font-size: 14px; }
+  .inventory-vault-header h2 span { display: none; }
+  .inventory-category-strip { padding: 7px; }
+  .inventory-category-strip button { padding-inline: 7px; font-size: 8px; }
+  .inventory-inspector-column { grid-template-columns: minmax(0, 1fr); }
+  .inventory-preview-panel { min-height: 320px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inventory-screen *,
+  .inventory-screen *::before,
+  .inventory-screen *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+}
+.inventory-reduced-motion *,
+.inventory-reduced-motion *::before,
+.inventory-reduced-motion *::after { animation: none !important; transition: none !important; }

@@ -153,7 +153,7 @@ export const CharacterViewer3D = ({
 
     // Camera framed on character
     const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
-    camera.position.set(0, 0.08, futuristicLobbyRef.current ? 4.6 : 3.8);
+    camera.position.set(0, 0.08, compact ? 3.2 : futuristicLobbyRef.current ? 4.6 : 3.8);
     camera.lookAt(0, futuristicLobbyRef.current ? -0.24 : 0.08, 0);
     cameraRef.current = camera;
 
@@ -586,12 +586,18 @@ export const CharacterViewer3D = ({
     }
   };
 
-  const handleWheel = (e) => {
-    e.preventDefault();
-    if (!cameraRef.current) return;
-    const nextZ = cameraRef.current.position.z + e.deltaY * 0.003;
-    cameraRef.current.position.z = THREE.MathUtils.clamp(nextZ, 2.2, 5.5);
-  };
+  useEffect(() => {
+    const mount = mountRef.current;
+    if (!mount) return undefined;
+    const handleWheel = (event) => {
+      event.preventDefault();
+      if (!cameraRef.current) return;
+      const nextZ = cameraRef.current.position.z + event.deltaY * 0.003;
+      cameraRef.current.position.z = THREE.MathUtils.clamp(nextZ, 2.2, 5.5);
+    };
+    mount.addEventListener('wheel', handleWheel, { passive: false });
+    return () => mount.removeEventListener('wheel', handleWheel);
+  }, []);
 
   const handleZoom = (dir) => {
     if (!cameraRef.current) return;
@@ -618,7 +624,6 @@ export const CharacterViewer3D = ({
   return (
     <div 
       className={`relative w-full h-full flex flex-col items-center justify-center select-none overflow-hidden ${className}`}
-      onWheel={handleWheel}
     >
       {/* ==================================================================== */}
       {/* 1. TOP BAR: ONLY NORMAL MAN AND MICHELLE (CLEAN & SLEEK) */}

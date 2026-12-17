@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" fill="none">
+  <defs>
+    <linearGradient id="sky" x1="960" y1="0" x2="960" y2="1080" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#071a31"/><stop offset=".48" stop-color="#081728"/><stop offset="1" stop-color="#030813"/>
+    </linearGradient>
+    <linearGradient id="road" x1="960" y1="580" x2="960" y2="1080" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#10273b"/><stop offset=".35" stop-color="#07131f"/><stop offset="1" stop-color="#02050b"/>
+    </linearGradient>
+    <linearGradient id="tower" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#193b50"/><stop offset=".5" stop-color="#102434"/><stop offset="1" stop-color="#07121f"/>
+    </linearGradient>
+    <linearGradient id="cyan" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#00efff" stop-opacity=".04"/><stop offset=".5" stop-color="#16cfe3" stop-opacity=".9"/><stop offset="1" stop-color="#00efff" stop-opacity=".04"/>
+    </linearGradient>
+    <linearGradient id="pink" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#ff54d6" stop-opacity=".05"/><stop offset=".5" stop-color="#ff54d6" stop-opacity=".8"/><stop offset="1" stop-color="#ff54d6" stop-opacity=".05"/>
+    </linearGradient>
+    <radialGradient id="haze" cx="0" cy="0" r="1" gradientTransform="matrix(0 500 -900 0 960 470)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#12a9c5" stop-opacity=".34"/><stop offset="1" stop-color="#07111d" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glow" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur stdDeviation="9" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <pattern id="windows" width="38" height="46" patternUnits="userSpaceOnUse">
+      <rect x="7" y="8" width="14" height="23" rx="1" fill="#2dd7e6" fill-opacity=".34"/>
+      <rect x="26" y="8" width="5" height="23" rx="1" fill="#ff55d7" fill-opacity=".2"/>
+    </pattern>
+    <pattern id="tinyWindows" width="25" height="31" patternUnits="userSpaceOnUse">
+      <rect x="5" y="5" width="8" height="14" fill="#73edff" fill-opacity=".4"/>
+      <rect x="17" y="5" width="4" height="14" fill="#ff68db" fill-opacity=".24"/>
+    </pattern>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1920v1080H0z"/>
+  <path fill="url(#haze)" d="M0 0h1920v1080H0z"/>
+
+  <!-- Layered Neo-Arcadia towers frame a dark open inventory stage. -->
+  <g opacity=".92" stroke="#43d6e5" stroke-opacity=".24">
+    <path fill="url(#tower)" d="M0 96 166 42l173 84v620H0z"/><path fill="url(#windows)" d="M17 149h300v573H17z"/>
+    <path fill="#102536" d="m0 268 113-42 72 29v516H0z"/><path fill="url(#tinyWindows)" d="M12 295h154v461H12z"/>
+    <path fill="url(#tower)" d="m265 0 149 0 91 113v589H265z"/><path fill="url(#tinyWindows)" d="M282 24h196v664H282z"/>
+    <path fill="#112a3a" d="M492 0h110v671H492z"/><path fill="url(#windows)" d="M507 12h82v631h-82z"/>
+    <path fill="url(#tower)" d="m1920 36-192-21-187 94v633h379z"/><path fill="url(#windows)" d="M1564 132h338v590h-338z"/>
+    <path fill="#11293a" d="m1920 266-122-40-77 34v536h199z"/><path fill="url(#tinyWindows)" d="M1741 284h164v509h-164z"/>
+    <path fill="url(#tower)" d="M1447 0h-112l-93 102v604h205z"/><path fill="url(#tinyWindows)" d="M1260 111h171v579h-171z"/>
+    <path fill="#102536" d="M1301 0h-93v661h93z"/><path fill="url(#windows)" d="M1219 10h67v632h-67z"/>
+  </g>
+  <g stroke="#2fe8f6" stroke-width="5" opacity=".42" filter="url(#glow)">
+    <path d="M344 122v620M477 130v552M1194 105v594M1551 114v603"/>
+    <path d="M18 706h430M1450 690h452" stroke="#ff5bd7" stroke-width="4"/>
+  </g>
+
+  <!-- Glowing vertical holo-signs -->
+  <g filter="url(#glow)" font-family="Arial,sans-serif" font-weight="700" letter-spacing="5">
+    <path d="M196 170h83v288h-83z" fill="#0acfe3" fill-opacity=".12" stroke="#00eaff" stroke-width="3"/>
+    <text x="216" y="438" fill="#5cf7ff" font-size="31" transform="rotate(-90 216 438)">KINETIC</text>
+    <path d="M1614 178h80v214h-80z" fill="#fb4fd2" fill-opacity=".1" stroke="#fa50d0" stroke-width="3"/>
+    <text x="1631" y="377" fill="#ff7add" font-size="25" transform="rotate(-90 1631 377)">PULSE</text>
+  </g>
+
+  <!-- Hologram billboards at the edges, leaving space for the hero interface. -->
+  <g stroke="#51e8ff" stroke-width="4" fill="#031526" fill-opacity=".72">
+    <path d="M54 477h266v184H54z"/><path d="M1602 448h260v202h-260z" stroke="#ff5bd7"/>
+  </g>
+  <g filter="url(#glow)" stroke="#54efff" stroke-width="5" stroke-linecap="round" opacity=".75">
+    <circle cx="186" cy="532" r="18"/><path d="m186 552-4 49m-1-33-37 20m38-20 36 16m-37 17-24 42m24-42 29 42"/>
+    <circle cx="1727" cy="506" r="18"/><path d="m1727 526-4 49m-1-33-37 20m38-20 36 16m-37 17-24 42m24-42 29 42"/>
+  </g>
+
+  <!-- Wet reflective avenue and perspective light rails -->
+  <path fill="url(#road)" d="M0 710h1920v370H0z"/>
+  <g stroke="#25ddec" stroke-opacity=".34" stroke-width="3">
+    <path d="m0 1080 698-370M1920 1080l-698-370M250 1080l510-370M1670 1080l-510-370M650 1080l190-370M1270 1080l-190-370"/>
+    <path d="M0 772h1920M0 830h1920M0 903h1920M0 1000h1920" opacity=".32"/>
+  </g>
+  <g filter="url(#glow)" stroke-linecap="round">
+    <path stroke="#00eaff" stroke-width="7" d="M0 754h635M1288 754h632M0 921h414M1510 921h410"/>
+    <path stroke="#ff56d5" stroke-width="5" d="M0 804h370M1566 804h354M0 1005h235M1683 1005h237"/>
+    <path stroke="#ffc54b" stroke-width="4" d="M0 872h262M1660 872h260"/>
+  </g>
+  <g fill="#bcfaff" fill-opacity=".6">
+    <circle cx="93" cy="720" r="3"/><circle cx="386" cy="744" r="2"/><circle cx="1487" cy="722" r="3"/><circle cx="1818" cy="744" r="2"/>
+    <circle cx="510" cy="782" r="2"/><circle cx="1387" cy="791" r="2"/><circle cx="280" cy="936" r="2"/><circle cx="1701" cy="942" r="3"/>
+  </g>
+  <path fill="#02060d" fill-opacity=".12" d="M0 0h1920v1080H0z"/>
+</svg>
