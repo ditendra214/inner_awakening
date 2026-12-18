@@ -14,7 +14,7 @@ export const RankView = () => {
     rankScore, 
     playerEquipment,
     profile,
-    selectedLobbyCharacter,
+    selectedVaultCharacter,
     reduceMotion,
     displayRankInLobby,
     setDisplayRankInLobby
@@ -116,7 +116,7 @@ export const RankView = () => {
           <div className="rank-character-renderer w-full h-full flex items-center justify-center">
             <CharacterViewer3D 
               className="w-full h-full"
-              selectedModelProp={selectedLobbyCharacter || 'ch02'}
+              selectedModelProp={selectedVaultCharacter || 'ch02'}
               equippedOverride={playerEquipment}
               showTopBar={false}
               showBottomBar={false}

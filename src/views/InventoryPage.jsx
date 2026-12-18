@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { useGame } from '../context/GameContext';
 import { ITEM_DATABASE } from '../data/itemDatabase';
+import { VAULT_CHARACTERS } from '../data/vaultCharacters';
 import { navigationManager } from '../services/navigationManager';
 import { CharacterViewer3D } from '../components/CharacterViewer3D';
 import { InventoryItemArtwork } from '../components/inventory/InventoryItemArtwork';
@@ -39,6 +40,7 @@ export const InventoryPage = () => {
     fitCoins = 0,
     attributes = {},
     playerEquipment = {},
+    selectedVaultCharacter,
     ownedItems = [],
     equipItem,
     unequipItem,
@@ -49,7 +51,8 @@ export const InventoryPage = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [showEquippedOnly, setShowEquippedOnly] = useState(false);
   const [selectedItemId, setSelectedItemId] = useState(ITEM_DATABASE[0]?.itemId ?? '');
-  const [previewModel, setPreviewModel] = useState('michelle');
+  const activeCharacterId = selectedVaultCharacter || 'ch02';
+  const activeCharacterName = VAULT_CHARACTERS.find((character) => character.id === activeCharacterId)?.name || 'Active character';
   const [toast, setToast] = useState('');
   const toastTimerRef = useRef(null);
   const previewEquipment = useMemo(() => ({ ...playerEquipment, aura: undefined }), [playerEquipment]);
@@ -288,7 +291,7 @@ export const InventoryPage = () => {
               <div className="inventory-preview-aura" />
               <CharacterViewer3D
                 className="inventory-character-viewer"
-                selectedModelProp={previewModel}
+                selectedModelProp={activeCharacterId}
                 equippedOverride={previewEquipment}
                 previewAnimation="Idle"
                 showTopBar={false}
@@ -297,11 +300,7 @@ export const InventoryPage = () => {
                 cinematicCamera={false}
                 reduceMotion={reduceMotion}
               />
-              <div className="inventory-preview-label">{previewModel === 'michelle' ? 'MICHELLE // FIT' : 'ATHLETE // FIT'}</div>
-            </div>
-            <div className="inventory-preview-switch" aria-label="Preview athlete">
-              <button type="button" className={previewModel === 'normal_man' ? 'active' : ''} onClick={() => setPreviewModel('normal_man')}>ATHLETE</button>
-              <button type="button" className={previewModel === 'michelle' ? 'active' : ''} onClick={() => setPreviewModel('michelle')}>MICHELLE</button>
+              <div className="inventory-preview-label">{activeCharacterName.toUpperCase()} // EQUIPPED</div>
             </div>
           </section>
 

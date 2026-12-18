@@ -6,7 +6,6 @@ import { sound } from '../services/soundEngine';
 import { CharacterViewer3D } from '../components/CharacterViewer3D';
 import { SettingsModal } from '../components/SettingsModal';
 import { SciFiIcon } from '../components/icons/GameIcons';
-import { VAULT_CHARACTERS } from '../data/vaultCharacters';
 import { PET_COMPANIONS } from '../data/petCompanions';
 import './GameLobbyView.css';
 
@@ -83,14 +82,13 @@ export const GameLobbyView = () => {
     reduceMotion,
     selectedLobbyCharacter,
     selectedVaultCharacter,
-    setSelectedLobbyCharacter,
     selectedPetCompanion
   } = useGame();
 
   const [activeNav, setActiveNav] = useState('inventory');
   const [topTab, setTopTab] = useState('social'); // 'social' | 'nutrition' | 'activity'
   const [selectedRowId, setSelectedRowId] = useState(null);
-  const [selectedModel, setSelectedModel] = useState(selectedLobbyCharacter || selectedVaultCharacter || 'ch02');
+  const selectedModel = selectedVaultCharacter || selectedLobbyCharacter || 'ch02';
   const [previewAnim, setPreviewAnim] = useState('Idle');
   const [cinematicCamera, setCinematicCamera] = useState(true);
   const [cameraResetRequest, setCameraResetRequest] = useState(0);
@@ -122,16 +120,6 @@ export const GameLobbyView = () => {
       if (companionNameTimerRef.current) clearTimeout(companionNameTimerRef.current);
     };
   }, []);
-
-  useEffect(() => {
-    if (!selectedLobbyCharacter || selectedLobbyCharacter === selectedModel) return;
-    setSelectedModel(selectedLobbyCharacter);
-    setPreviewAnim('Idle');
-  }, [selectedLobbyCharacter, selectedModel]);
-
-  useEffect(() => {
-    if (selectedModel) setSelectedLobbyCharacter(selectedModel);
-  }, [selectedModel, setSelectedLobbyCharacter]);
 
   // GSAP Entrance & Idle Micro-Animations (respects reduceMotion)
   useEffect(() => {
@@ -206,7 +194,6 @@ export const GameLobbyView = () => {
   const displayedSteps = Math.max(0, dailySteps ?? 0);
   const displayedStepGoal = Math.max(1, stepGoal ?? 8000);
   const goalPct = Math.min(100, Math.round((displayedSteps / displayedStepGoal) * 100));
-  const vaultCharacterInfo = VAULT_CHARACTERS.find(character => character.id === selectedVaultCharacter);
 
   return (
     <div
@@ -216,44 +203,8 @@ export const GameLobbyView = () => {
       <main className="game" aria-label="Inner Awakening Cyber Lobby">
         {/* 1. FULL-BLEED 3D ARENA & AVATAR STAGE */}
         <div className="scene">
-          {/* Avatar, pose, and camera controls for the 3D arena */}
-          <div className="scene-controls" role="toolbar" aria-label="Athlete, pose, and camera controls">
-            <button
-              type="button"
-              className={`scene-chip ${selectedModel === 'normal_man' ? 'active' : ''}`}
-              onClick={() => {
-                sound.playClick();
-                setSelectedModel('normal_man');
-                showToast('Avatar: Fitness Athlete');
-              }}
-            >
-              Athlete
-            </button>
-            <button
-              type="button"
-              className={`scene-chip ${selectedModel === 'michelle' ? 'active' : ''}`}
-              onClick={() => {
-                sound.playClick();
-                setSelectedModel('michelle');
-                showToast('Avatar: Michelle Fit');
-              }}
-            >
-              Michelle
-            </button>
-            <button
-              type="button"
-              className={`scene-chip ${selectedModel === selectedVaultCharacter ? 'active' : ''}`}
-              onClick={() => {
-                sound.playClick();
-                setSelectedModel(selectedVaultCharacter || 'ch02');
-                setPreviewAnim('Idle');
-                showToast(`Vault character: ${vaultCharacterInfo?.name || 'Rift Runner'}`);
-              }}
-              title={`Show ${vaultCharacterInfo?.name || 'your active Vault character'}`}
-            >
-              Roster
-            </button>
-            <span className="scene-divider" />
+          {/* The Vault-equipped character is the only lobby avatar. */}
+          <div className="scene-controls" role="toolbar" aria-label="Lobby animation and camera controls">
             {POSE_OPTIONS.map((pose) => (
               <button
                 key={pose.id}
@@ -823,7 +774,7 @@ export const GameLobbyView = () => {
             className="hud-start-cta"
             onClick={() => {
               sound.playClick();
-              navigationManager.openPage('workout-live');
+              navigationManager.openPage('missions');
             }}
           >
             <span className="hud-cta-runner">

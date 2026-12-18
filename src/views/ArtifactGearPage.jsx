@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Activity, ArrowLeft, Check, ChevronDown, Coins, Diamond, LockKeyhole, Search, Sparkles, Zap } from 'lucide-react';
 import { useGame } from '../context/GameContext';
 import { INITIAL_ARTIFACT_CORES } from '../data/artifactGearDatabase';
+import { VAULT_CHARACTERS } from '../data/vaultCharacters';
 import { CharacterViewer3D } from '../components/CharacterViewer3D';
 import { InventoryItemArtwork } from '../components/inventory/InventoryItemArtwork';
 import { navigationManager } from '../services/navigationManager';
@@ -27,6 +28,7 @@ export const ArtifactGearPage = () => {
     blueCrystals = 0,
     level = 1,
     attributes = {},
+    selectedVaultCharacter,
     purchasedArtifacts = [],
     buyArtifactGear,
     reduceMotion = false
@@ -35,7 +37,8 @@ export const ArtifactGearPage = () => {
   const [activeFilter, setActiveFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedArtifactId, setSelectedArtifactId] = useState(INITIAL_ARTIFACT_CORES[0]?.id ?? '');
-  const [previewModel, setPreviewModel] = useState('michelle');
+  const activeCharacterId = selectedVaultCharacter || 'ch02';
+  const activeCharacterName = VAULT_CHARACTERS.find((character) => character.id === activeCharacterId)?.name || 'Active character';
   const [toast, setToast] = useState('');
   const toastTimerRef = useRef(null);
   const ownedCount = purchasedArtifacts.length;
@@ -218,7 +221,7 @@ export const ArtifactGearPage = () => {
               <div className="inventory-preview-aura artifact-preview-aura" />
               <CharacterViewer3D
                 className="inventory-character-viewer"
-                selectedModelProp={previewModel}
+                selectedModelProp={activeCharacterId}
                 previewAnimation="Idle"
                 showTopBar={false}
                 showBottomBar={false}
@@ -226,11 +229,7 @@ export const ArtifactGearPage = () => {
                 cinematicCamera={false}
                 reduceMotion={reduceMotion}
               />
-              <div className="inventory-preview-label">{previewModel === 'michelle' ? 'MICHELLE // FIT' : 'ATHLETE // FIT'}</div>
-            </div>
-            <div className="inventory-preview-switch artifact-preview-switch" aria-label="Preview athlete">
-              <button type="button" className={previewModel === 'normal_man' ? 'active' : ''} onClick={() => setPreviewModel('normal_man')}>ATHLETE</button>
-              <button type="button" className={previewModel === 'michelle' ? 'active' : ''} onClick={() => setPreviewModel('michelle')}>MICHELLE</button>
+              <div className="inventory-preview-label">{activeCharacterName.toUpperCase()} // EQUIPPED</div>
             </div>
           </section>
 

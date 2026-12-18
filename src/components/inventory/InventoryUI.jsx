@@ -25,7 +25,8 @@ export const InventoryUI = ({ onClose }) => {
     ownedItems, 
     equipmentStats,
     hunterRank,
-    level
+    level,
+    selectedVaultCharacter
   } = useGame();
 
   // Selected Category ('FASHION', 'EMOTE', 'COLLECTION', 'PROFILE')
@@ -460,6 +461,7 @@ export const InventoryUI = ({ onClose }) => {
           <div className="relative w-full h-[380px] md:h-[420px] bg-gradient-to-b from-[#0b0e1b] via-[#05070d] to-[#0b0e1b]">
             <CharacterViewer3D 
               className="w-full h-full"
+              selectedModelProp={selectedVaultCharacter || 'ch02'}
               equippedOverride={previewEquipment}
               previewAnimation={previewAnimation}
               showTopBar={true}

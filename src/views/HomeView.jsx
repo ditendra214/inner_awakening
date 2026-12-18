@@ -29,6 +29,7 @@ export const HomeView = ({ setActiveTab }) => {
     artifacts,
     upgradeArtifact,
     rankScore,
+    selectedVaultCharacter,
     setRankScore,
     displayRankInLobby,
     setDisplayRankInLobby
@@ -346,7 +347,7 @@ export const HomeView = ({ setActiveTab }) => {
           )}
 
           {/* 3D Character Model Viewer Canvas */}
-          <CharacterViewer3D className="flex-1 w-full" />
+          <CharacterViewer3D className="flex-1 w-full" selectedModelProp={selectedVaultCharacter || 'ch02'} />
         </div>
 
         {/* RIGHT COLUMN: TEAM / PARTY LOBBY SLOTS (+ + + + Friends List) */}
