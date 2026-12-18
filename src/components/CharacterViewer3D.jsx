@@ -105,11 +105,15 @@ export const CharacterViewer3D = ({
   compact = false,
   futuristicLobby = false,
   cinematicCamera = false,
+  environmentOrbit = false,
+  showFuturisticEnvironment = true,
   cameraResetRequest = 0,
   lobbyTelemetry = null,
   onCharacterTap = null,
   reduceMotion = false,
   showGroundPedestal = true,
+  lockModelRotation = false,
+  modelOffsetX = 0,
   modelHeight = 2.15,
   cameraLookAtY = 0.08,
   cameraDistance = null,
@@ -170,6 +174,10 @@ export const CharacterViewer3D = ({
   animSpeedRef.current = animSpeed;
   const cinematicCameraRef = useRef(cinematicCamera);
   cinematicCameraRef.current = cinematicCamera;
+  const environmentOrbitRef = useRef(environmentOrbit);
+  environmentOrbitRef.current = environmentOrbit;
+  const lockModelRotationRef = useRef(lockModelRotation);
+  lockModelRotationRef.current = lockModelRotation;
   const futuristicLobbyRef = useRef(futuristicLobby);
   futuristicLobbyRef.current = futuristicLobby;
   const lobbyTelemetryRef = useRef(lobbyTelemetry);
@@ -260,7 +268,7 @@ export const CharacterViewer3D = ({
     characterGroup.add(loadedModelGroup);
 
     // Attach optional futuristic 3D lobby environment (curved holograms, fog, rain, particles)
-    const futuristicEnv = futuristicLobbyRef.current
+    const futuristicEnv = futuristicLobbyRef.current && showFuturisticEnvironment
       ? attachFuturisticLobbyEnvironment(scene, lobbyTelemetryRef.current || {})
       : null;
 
@@ -278,7 +286,7 @@ export const CharacterViewer3D = ({
 
       // 360° Drag Inertia, Auto-Orbit Rotation, and subtle breathing sway
       if (characterGroupRef.current) {
-        if (!isDraggingRef.current) {
+        if (!lockModelRotationRef.current && !isDraggingRef.current) {
           if (autoRotateRef.current) {
             characterGroupRef.current.rotation.y += 0.008;
           } else {
@@ -292,7 +300,7 @@ export const CharacterViewer3D = ({
       }
 
       // Slow cinematic camera movement (20s period) when enabled and not dragging
-      if (cinematicCameraRef.current && !reduceMotionRef.current && !isDraggingRef.current && cameraRef.current) {
+      if (cinematicCameraRef.current && !lockModelRotationRef.current && !reduceMotionRef.current && !isDraggingRef.current && cameraRef.current) {
         const camOmega = (Math.PI * 2) / 20;
         const angle = Math.sin(elapsed * camOmega) * 0.18;
         const radius = cameraRef.current.position.z;
@@ -302,7 +310,7 @@ export const CharacterViewer3D = ({
       }
 
       // Update futuristic 3D lobby holograms & particles
-      futuristicEnv?.update(elapsed, reduceMotionRef.current ? delta * 0.2 : delta);
+      futuristicEnv?.update(elapsed, reduceMotionRef.current ? delta * 0.2 : delta, environmentOrbitRef.current);
 
       // Update particle auras and rotating halo
       characterVisualCustomizer.updateAnimation(delta);
@@ -383,7 +391,7 @@ export const CharacterViewer3D = ({
         const scale = targetHeight / (size.y || 1);
 
         object3d.scale.setScalar(scale);
-        object3d.position.x = -center.x * scale;
+        object3d.position.x = -center.x * scale + modelOffsetX;
         object3d.position.z = -center.z * scale;
         object3d.position.y = -1.22 - (box.min.y * scale);
 
@@ -709,14 +717,14 @@ export const CharacterViewer3D = ({
       {/* ==================================================================== */}
       <div 
         ref={mountRef} 
-        onMouseDown={handlePointerDown}
-        onMouseMove={handlePointerMove}
-        onMouseUp={handlePointerUp}
-        onTouchStart={handlePointerDown}
-        onTouchMove={handlePointerMove}
-        onTouchEnd={handlePointerUp}
+        onMouseDown={lockModelRotation ? undefined : handlePointerDown}
+        onMouseMove={lockModelRotation ? undefined : handlePointerMove}
+        onMouseUp={lockModelRotation ? undefined : handlePointerUp}
+        onTouchStart={lockModelRotation ? undefined : handlePointerDown}
+        onTouchMove={lockModelRotation ? undefined : handlePointerMove}
+        onTouchEnd={lockModelRotation ? undefined : handlePointerUp}
         className={`w-full h-full ${compact ? 'min-h-0' : 'min-h-[460px] md:min-h-[520px]'} cursor-grab active:cursor-grabbing flex items-center justify-center`}
-        title="Drag left/right to rotate character 360° | Scroll to Zoom"
+        title={lockModelRotation ? 'Models stay fixed while the lobby scenery orbits' : 'Drag left/right to rotate character 360° | Scroll to Zoom'}
       />
 
       {/* Loading Spinner */}

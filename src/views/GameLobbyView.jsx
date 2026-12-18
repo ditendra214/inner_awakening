@@ -90,7 +90,7 @@ export const GameLobbyView = () => {
   const [selectedRowId, setSelectedRowId] = useState(null);
   const [selectedModel, setSelectedModel] = useState(selectedVaultCharacter || 'ch02');
   const [previewAnim, setPreviewAnim] = useState('Idle');
-  const [cinematicCamera, setCinematicCamera] = useState(false);
+  const [cinematicCamera, setCinematicCamera] = useState(true);
   const [cameraResetRequest, setCameraResetRequest] = useState(0);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [hydrationMl, setHydrationMl] = useState(1750);
@@ -258,12 +258,12 @@ export const GameLobbyView = () => {
                 sound.playClick();
                 setCinematicCamera((prev) => {
                   const next = !prev;
-                  showToast(`Camera: ${next ? 'Auto Orbit' : 'Free Drag'}`);
+                  showToast(`Lobby scenery: ${next ? 'Orbiting' : 'Still'}`);
                   return next;
                 });
               }}
             >
-              Orbit: {cinematicCamera ? 'On' : 'Off'}
+              Arena: {cinematicCamera ? 'Orbit On' : 'Orbit Off'}
             </button>
             <button
               type="button"
@@ -285,13 +285,17 @@ export const GameLobbyView = () => {
             <CharacterViewer3D
               className="w-full h-full"
               selectedModelProp={selectedModel}
+              modelHeight={1.8}
+              modelOffsetX={-0.28}
               equippedOverride={playerEquipment}
               previewAnimation={previewAnim}
               showTopBar={false}
               showBottomBar={false}
               compact={true}
               futuristicLobby={true}
-              cinematicCamera={cinematicCamera}
+              cinematicCamera={false}
+              environmentOrbit={cinematicCamera}
+              lockModelRotation={true}
               cameraResetRequest={cameraResetRequest}
               reduceMotion={reduceMotion}
               onCharacterTap={() => {
@@ -318,11 +322,14 @@ export const GameLobbyView = () => {
                   showBottomBar={false}
                   compact={true}
                   showGroundPedestal={false}
+                  futuristicLobby={true}
+                  showFuturisticEnvironment={false}
+                  lockModelRotation={true}
+                  modelOffsetX={0.5}
                   reduceMotion={reduceMotion}
-                  modelHeight={activePet.previewHeight}
-                  cameraLookAtY={activePet.cameraLookAtY}
-                  cameraDistance={activePet.cameraDistance}
-                  cameraHeight={activePet.cameraHeight}
+                  modelHeight={activePet.lobbyHeight}
+                  cameraDistance={4.6}
+                  cameraHeight={0.08}
                 />
                 <div className="scene-companion-tag">
                   <span>ACTIVE COMPANION</span>

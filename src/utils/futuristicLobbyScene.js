@@ -396,7 +396,9 @@ export function attachFuturisticLobbyEnvironment(scene, telemetry = {}) {
   root.add(motes);
   disposables.push(moteGeo, moteMat);
 
-  const update = (elapsed, delta) => {
+  const update = (elapsed, delta, orbitEnvironment = false) => {
+    // Keep the character model stationary while the scenery slowly orbits around it.
+    if (orbitEnvironment) root.rotation.y += delta * 0.035;
     // Rotate platform tech ring & canopy
     rotatingDiscGroup.rotation.y += delta * 0.42;
     canopyGroup.rotation.y -= delta * 0.14;
