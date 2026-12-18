@@ -10,6 +10,7 @@ import { WorkoutModal } from '../components/WorkoutModal';
 import { SettingsModal } from '../components/SettingsModal';
 import { navigationManager } from '../services/navigationManager';
 import { sound } from '../services/soundEngine';
+import './RankView.css';
 import { 
   FITNESS_RANKS, getRankByPoints, getNextRank, calculateRankProgress, getRankById 
 } from '../utils/rankSystem';
@@ -23,7 +24,9 @@ export const RankView = () => {
     blueCrystals, 
     rankScore, 
     setRankScore,
-    playerEquipment 
+    playerEquipment,
+    streak,
+    reduceMotion
   } = useGame();
 
   const [workoutModalOpen, setWorkoutModalOpen] = useState(false);
@@ -32,7 +35,7 @@ export const RankView = () => {
   const [promotedModal, setPromotedModal] = useState(null);
 
   // Current Rank Calculations from dynamic RP
-  const currentPoints = rankScore || 3487;
+  const currentPoints = Number.isFinite(Number(rankScore)) ? Number(rankScore) : 0;
   const currentRank = getRankByPoints(currentPoints);
   const nextRank = getNextRank(currentRank.id);
   const progressPercent = calculateRankProgress(currentPoints, currentRank);
@@ -40,7 +43,7 @@ export const RankView = () => {
 
   // Streak, Workouts, Calories statistics
   const fitnessStats = {
-    streak: 5,
+    streak: streak ?? 0,
     workouts: 178,
     calories: 52340
   };
@@ -70,7 +73,7 @@ export const RankView = () => {
   };
 
   return (
-    <div className="w-full h-full flex flex-col bg-[#03060f] text-slate-100 select-none overflow-hidden relative font-sans">
+    <div className={`rank-view-shell w-full h-full flex flex-col bg-[#03060f] text-slate-100 select-none overflow-hidden relative font-sans ${reduceMotion ? 'rank-reduce-motion' : ''}`}>
       
       {/* 0. ATMOSPHERIC DEEP NEON GAME LIGHTING IN BACKGROUND */}
       <div className="absolute inset-0 bg-radial-gradient pointer-events-none opacity-60" />
@@ -169,7 +172,8 @@ export const RankView = () => {
       {/* ========================================================================= */}
       {/* 2. MAIN 3-PANEL RESPONSIVE BODY (LEFT NAV | OPEN 3D STAGE | RIGHT DASHBOARD) */}
       {/* ========================================================================= */}
-      <div className="flex-1 grid grid-cols-12 gap-0 overflow-hidden relative">
+      <div className="rank-view-stage flex-1 grid grid-cols-12 gap-0 overflow-hidden relative">
+        <div className="rank-view-wallpaper" aria-hidden="true" />
         
         {/* ----------------------------------------------------------------------- */}
         {/* LEFT COLUMN: MAIN GAME NAVIGATION (Matches Reference Layout) */}
@@ -317,7 +321,7 @@ export const RankView = () => {
         <div className="col-span-12 md:col-span-4 lg:col-span-4 p-4 md:p-5 flex flex-col justify-between z-20 bg-gradient-to-l from-[#060914]/95 via-[#060914]/80 to-transparent overflow-y-auto space-y-3">
           
           {/* 1. RANK CREST & DETAILS CARD */}
-          <div className="p-4 rounded-2xl bg-gradient-to-b from-slate-900/80 via-[#0a0e1c]/90 to-slate-950/95 border border-amber-500/30 flex flex-col items-center justify-center relative overflow-hidden shadow-[0_0_30px_rgba(245,158,11,0.15)]">
+          <div className="rank-current-card p-4 rounded-2xl bg-gradient-to-b from-slate-900/80 via-[#0a0e1c]/90 to-slate-950/95 border border-amber-500/30 flex flex-col items-center justify-center relative overflow-hidden shadow-[0_0_30px_rgba(245,158,11,0.15)]" style={{ '--rank-accent': currentRank.color, '--rank-glow': currentRank.glowColor }}>
             
             {/* Background Glow */}
             <div className="absolute -top-10 w-44 h-44 bg-amber-500/15 blur-[50px] pointer-events-none rounded-full" />
@@ -328,11 +332,11 @@ export const RankView = () => {
             </div>
 
             {/* Official 3D Emblem with Floating Glow Animation */}
-            <div className="relative w-32 h-32 md:w-36 md:h-36 flex items-center justify-center my-1 transition-transform hover:scale-105 duration-300">
+            <div className="rank-current-badge relative w-32 h-32 md:w-36 md:h-36 flex items-center justify-center my-1 transition-transform hover:scale-105 duration-300">
               <img 
                 src={currentRank.badge} 
                 alt={currentRank.name}
-                className="w-full h-full object-contain filter drop-shadow-[0_0_20px_rgba(245,158,11,0.6)] animate-pulse"
+                className="w-full h-full object-contain filter drop-shadow-[0_0_20px_var(--rank-glow)]"
               />
             </div>
 
@@ -360,7 +364,7 @@ export const RankView = () => {
               <div className="w-full h-3 bg-slate-800/80 rounded-full overflow-hidden p-0.5 border border-slate-700/60">
                 <div 
                   className="h-full rounded-full bg-gradient-to-r from-yellow-500 via-amber-400 to-yellow-300 transition-all duration-700 shadow-[0_0_12px_rgba(245,158,11,0.8)]"
-                  style={{ width: `${Math.min(100, Math.max(8, progressPercent))}%` }}
+                  style={{ width: `${Math.min(100, Math.max(0, progressPercent))}%` }}
                 />
               </div>
 
@@ -369,8 +373,10 @@ export const RankView = () => {
                 <span>Progress: {progressPercent}%</span>
                 {nextRank ? (
                   <span>{pointsToNext} RP to {nextRank.name}</span>
+                ) : currentPoints < currentRank.maxRp ? (
+                  <span>{currentRank.maxRp - currentPoints} RP TO RANK CAP</span>
                 ) : (
-                  <span className="text-amber-400 font-bold">MAXIMUM RANK REACHED</span>
+                  <span className="text-amber-400 font-bold">MAX RANK SCORE REACHED</span>
                 )}
               </div>
             </div>

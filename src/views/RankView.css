@@ -1,0 +1,162 @@
+.rank-view-shell {
+  isolation: isolate;
+}
+
+.rank-view-stage {
+  isolation: isolate;
+  background: #030816;
+}
+
+.rank-view-wallpaper {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(90deg, rgba(2, 7, 19, 0.94) 0%, rgba(3, 9, 23, 0.76) 20%, rgba(3, 10, 27, 0.34) 47%, rgba(3, 8, 20, 0.73) 76%, rgba(2, 6, 16, 0.94) 100%),
+    linear-gradient(0deg, rgba(2, 7, 19, 0.72), transparent 42%, rgba(2, 7, 19, 0.2)),
+    url('/assets/season-strength-warrior.jpg');
+  background-size: cover;
+  background-position: center 38%;
+  opacity: 0.64;
+  transform: scale(1.015);
+  animation: rank-wallpaper-breathe 26s ease-in-out infinite alternate;
+}
+
+.rank-view-stage::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 52% 44%, rgba(14, 165, 233, 0.13), transparent 36%),
+    linear-gradient(180deg, rgba(2, 6, 17, 0.1), rgba(2, 6, 17, 0.55));
+}
+
+.rank-view-stage > :not(.rank-view-wallpaper) {
+  position: relative;
+  z-index: 2;
+}
+
+.rank-view-shell button {
+  min-height: 40px;
+}
+
+.rank-view-shell button:focus-visible {
+  outline: 2px solid #67e8f9;
+  outline-offset: 3px;
+}
+
+.rank-current-card {
+  border-color: color-mix(in srgb, var(--rank-accent) 50%, transparent);
+  box-shadow:
+    0 18px 48px rgba(0, 0, 0, 0.34),
+    0 0 34px color-mix(in srgb, var(--rank-accent) 12%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.055);
+}
+
+.rank-current-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 12% auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--rank-accent), transparent);
+  opacity: 0.8;
+}
+
+.rank-current-badge {
+  filter: drop-shadow(0 12px 25px color-mix(in srgb, var(--rank-accent) 26%, transparent));
+  animation: rank-badge-float 5s ease-in-out infinite;
+}
+
+.rank-view-shell .rank-current-card button,
+.rank-view-shell button {
+  transition-property: color, background-color, border-color, box-shadow, transform, opacity;
+  transition-duration: 180ms;
+}
+
+@keyframes rank-wallpaper-breathe {
+  from { background-position: center 38%; }
+  to { background-position: center 43%; }
+}
+
+@keyframes rank-badge-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+.rank-reduce-motion .rank-view-wallpaper,
+.rank-reduce-motion .rank-current-badge {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rank-view-wallpaper,
+  .rank-current-badge {
+    animation: none;
+  }
+
+  .rank-view-shell *,
+  .rank-view-shell *::before,
+  .rank-view-shell *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (max-width: 767px) {
+  .rank-view-shell {
+    min-height: 100dvh;
+    height: auto;
+    overflow: visible;
+  }
+
+  .rank-view-shell > header {
+    position: sticky;
+    top: 0;
+    flex: 0 0 auto;
+  }
+
+  .rank-view-stage {
+    flex: 0 0 auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    overflow: visible;
+  }
+
+  .rank-view-stage > :not(.rank-view-wallpaper) {
+    grid-column: 1 / -1;
+  }
+
+  .rank-view-wallpaper {
+    position: fixed;
+    background-position: 44% center;
+  }
+
+  .rank-view-shell .rank-current-card {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .rank-view-shell > header {
+    height: auto;
+    min-height: 52px;
+    padding-inline: 8px;
+    gap: 6px;
+  }
+
+  .rank-view-shell > header > div {
+    gap: 5px;
+  }
+
+  .rank-view-shell .rank-current-card {
+    padding: 14px 12px;
+  }
+
+  .rank-view-shell .rank-current-card .rank-current-badge {
+    width: 120px;
+    height: 120px;
+  }
+}
