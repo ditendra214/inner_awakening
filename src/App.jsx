@@ -12,7 +12,7 @@ import { RankArenaPage } from './views/RankArenaPage';
 import { VaultPage } from './views/VaultPage';
 import { LuckySpinsPage } from './views/LuckySpinsPage';
 import { PassPage } from './views/PassPage';
-import { ResearchPage } from './views/ResearchPage';
+import ResearchPage from './views/ResearchPage';
 import { ProfileView } from './views/ProfileView';
 import { PlayView } from './views/PlayView';
 import { NotificationsView } from './views/NotificationsView';
