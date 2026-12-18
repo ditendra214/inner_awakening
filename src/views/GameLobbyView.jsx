@@ -7,6 +7,7 @@ import { CharacterViewer3D } from '../components/CharacterViewer3D';
 import { SettingsModal } from '../components/SettingsModal';
 import { SciFiIcon } from '../components/icons/GameIcons';
 import { VAULT_CHARACTERS } from '../data/vaultCharacters';
+import { PET_COMPANIONS } from '../data/petCompanions';
 import './GameLobbyView.css';
 
 const FRIENDS_LIST = [
@@ -80,7 +81,8 @@ export const GameLobbyView = () => {
     logValidatedSteps,
     unclaimedVaultRewards,
     reduceMotion,
-    selectedVaultCharacter
+    selectedVaultCharacter,
+    selectedPetCompanion
   } = useGame();
 
   const [activeNav, setActiveNav] = useState('inventory');
@@ -93,6 +95,7 @@ export const GameLobbyView = () => {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [hydrationMl, setHydrationMl] = useState(1750);
   const [proteinGrams, setProteinGrams] = useState(110);
+  const activePet = PET_COMPANIONS.find((pet) => pet.id === selectedPetCompanion) || PET_COMPANIONS[0];
 
   const [toastMessage, setToastMessage] = useState('');
   const [toastVisible, setToastVisible] = useState(false);
@@ -304,6 +307,28 @@ export const GameLobbyView = () => {
                 rankScore: rankScore ?? 0
               }}
             />
+            {activePet && (
+              <div className="scene-companion" aria-label={`${activePet.name}, your active companion`}>
+                <CharacterViewer3D
+                  key={activePet.id}
+                  className="scene-companion-viewer"
+                  selectedModelProp={activePet.id}
+                  previewAnimation={activePet.idleName}
+                  showTopBar={false}
+                  showBottomBar={false}
+                  compact={true}
+                  reduceMotion={reduceMotion}
+                  modelHeight={activePet.previewHeight}
+                  cameraLookAtY={activePet.cameraLookAtY}
+                  cameraDistance={activePet.cameraDistance}
+                  cameraHeight={activePet.cameraHeight}
+                />
+                <div className="scene-companion-tag">
+                  <span>ACTIVE COMPANION</span>
+                  <b>{activePet.name}</b>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
