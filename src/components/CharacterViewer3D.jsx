@@ -53,7 +53,17 @@ let locomotionLibraryPromise = null;
 const loadLocomotionLibrary = (loader) => {
   if (!locomotionLibraryPromise) {
     locomotionLibraryPromise = new Promise((resolve, reject) => {
-      loader.load('/assets/normal_man.glb', (gltf) => resolve(gltf.animations || []), undefined, reject);
+      loader.load('/assets/normal_man.glb', (gltf) => {
+        const restBones = new Map();
+        gltf.scene.traverse((node) => {
+          if (!node.isBone) return;
+          restBones.set(normalizeRigBoneName(node.name), {
+            position: node.position.clone(),
+            quaternion: node.quaternion.clone()
+          });
+        });
+        resolve({ clips: gltf.animations || [], restBones });
+      }, undefined, reject);
     });
   }
   return locomotionLibraryPromise;
@@ -64,26 +74,44 @@ const normalizeRigBoneName = (name) => name
   .replace(/[^a-z0-9]/gi, '')
   .toLowerCase();
 
-const retargetMixamoClip = (clip, targetRoot, name) => {
+const retargetMixamoClip = (clip, sourceRestBones, targetRoot, name) => {
   const targetBones = new Map();
   targetRoot.traverse((node) => {
-    if (node.isBone) targetBones.set(normalizeRigBoneName(node.name), node.name);
+    if (node.isBone) targetBones.set(normalizeRigBoneName(node.name), node);
   });
 
   const tracks = clip.tracks.flatMap((sourceTrack) => {
     const propertySeparator = sourceTrack.name.lastIndexOf('.');
     if (propertySeparator < 0) return [];
     const sourceBoneName = sourceTrack.name.slice(0, propertySeparator);
-    const targetBoneName = targetBones.get(normalizeRigBoneName(sourceBoneName));
-    if (!targetBoneName) return [];
+    const boneKey = normalizeRigBoneName(sourceBoneName);
+    const sourceRest = sourceRestBones.get(boneKey);
+    const targetBone = targetBones.get(boneKey);
+    const property = sourceTrack.name.slice(propertySeparator + 1);
+    if (!sourceRest || !targetBone || property !== 'quaternion') return [];
 
     const track = sourceTrack.clone();
-    track.name = `${targetBoneName}.${sourceTrack.name.slice(propertySeparator + 1)}`;
+    const sourceRestInverse = sourceRest.quaternion.clone().invert();
+    const values = track.values;
+    for (let index = 0; index < values.length; index += 4) {
+      const animatedRotation = new THREE.Quaternion(
+        values[index], values[index + 1], values[index + 2], values[index + 3]
+      ).normalize();
+      const localMotion = sourceRestInverse.clone().multiply(animatedRotation);
+      const targetRotation = targetBone.quaternion.clone().multiply(localMotion).normalize();
+      values[index] = targetRotation.x;
+      values[index + 1] = targetRotation.y;
+      values[index + 2] = targetRotation.z;
+      values[index + 3] = targetRotation.w;
+    }
+    track.name = `${targetBone.name}.quaternion`;
     return [track];
   });
 
-  // A useful humanoid locomotion clip should animate most of the skeleton.
-  if (tracks.length < 30) return null;
+  // Retargeting absolute root translations between different FBX exports can
+  // move an avatar hundreds of rig units off-stage. Keep the target's own
+  // translations and transfer only rotations relative to each rig's rest pose.
+  if (tracks.length < 15) return null;
   return new THREE.AnimationClip(name, clip.duration, tracks, clip.blendMode);
 };
 
@@ -532,12 +560,12 @@ export const CharacterViewer3D = ({
         // namespace while preserving the character's own proportions and idle.
         if (modelObj.customizeEquipment !== false && modelObj.id !== 'normal_man') {
           loadLocomotionLibrary(gltfLoader)
-            .then((libraryClips) => {
+            .then((library) => {
               if (requestId !== modelLoadRequestRef.current || !mixerRef.current) return;
               let updated = false;
               ['Walk', 'Run'].forEach((name) => {
-                const sourceClip = libraryClips.find((clip) => clip.name === name);
-                const retargetedClip = sourceClip && retargetMixamoClip(sourceClip, object3d, name);
+                const sourceClip = library.clips.find((clip) => clip.name === name);
+                const retargetedClip = sourceClip && retargetMixamoClip(sourceClip, library.restBones, object3d, name);
                 if (!retargetedClip) return;
 
                 const wasActive = activeAnimationRef.current === name;
