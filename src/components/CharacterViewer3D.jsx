@@ -34,7 +34,7 @@ const AVAILABLE_MODELS = [
     name: character.name,
     icon: User,
     path: character.model,
-    preferredOrder: [character.idleName]
+    preferredOrder: [character.idleName, 'Walk', 'Run', 'Squat', 'JumpingJack', 'Victory']
   })),
   ...PET_COMPANIONS.map(pet => ({
     id: pet.id,
@@ -45,6 +45,47 @@ const AVAILABLE_MODELS = [
     preferredOrder: [pet.idleName]
   }))
 ];
+
+// The project includes authored Mixamo Walk and Run clips on normal_man.glb.
+// Reuse those clips on the equipped roster models by matching the Mixamo bone
+// names without their export-specific namespace (mixamorig:, mixamorig9:, etc.).
+let locomotionLibraryPromise = null;
+const loadLocomotionLibrary = (loader) => {
+  if (!locomotionLibraryPromise) {
+    locomotionLibraryPromise = new Promise((resolve, reject) => {
+      loader.load('/assets/normal_man.glb', (gltf) => resolve(gltf.animations || []), undefined, reject);
+    });
+  }
+  return locomotionLibraryPromise;
+};
+
+const normalizeRigBoneName = (name) => name
+  .split(':').pop()
+  .replace(/[^a-z0-9]/gi, '')
+  .toLowerCase();
+
+const retargetMixamoClip = (clip, targetRoot, name) => {
+  const targetBones = new Map();
+  targetRoot.traverse((node) => {
+    if (node.isBone) targetBones.set(normalizeRigBoneName(node.name), node.name);
+  });
+
+  const tracks = clip.tracks.flatMap((sourceTrack) => {
+    const propertySeparator = sourceTrack.name.lastIndexOf('.');
+    if (propertySeparator < 0) return [];
+    const sourceBoneName = sourceTrack.name.slice(0, propertySeparator);
+    const targetBoneName = targetBones.get(normalizeRigBoneName(sourceBoneName));
+    if (!targetBoneName) return [];
+
+    const track = sourceTrack.clone();
+    track.name = `${targetBoneName}.${sourceTrack.name.slice(propertySeparator + 1)}`;
+    return [track];
+  });
+
+  // A useful humanoid locomotion clip should animate most of the skeleton.
+  if (tracks.length < 30) return null;
+  return new THREE.AnimationClip(name, clip.duration, tracks, clip.blendMode);
+};
 
 const disposeModelResources = (root) => {
   root.traverse((node) => {
@@ -145,6 +186,8 @@ export const CharacterViewer3D = ({
   const [animSpeed, setAnimSpeed] = useState(1.0);
   const [isLoadingModel, setIsLoadingModel] = useState(false);
   const selectedModelInfo = AVAILABLE_MODELS.find(model => model.id === selectedModel) || AVAILABLE_MODELS[0];
+  const activeAnimationRef = useRef(activeAnimation);
+  activeAnimationRef.current = activeAnimation;
 
   // Orbit & Camera Controls
   const [autoRotate, setAutoRotate] = useState(false);
@@ -482,6 +525,50 @@ export const CharacterViewer3D = ({
           }
 
         setIsLoadingModel(false);
+
+        // Replace the simple procedural locomotion fallback with the authored
+        // Mixamo cycles from the bundled athlete on all compatible human rigs.
+        // Matching normalized bone names handles each character's FBX export
+        // namespace while preserving the character's own proportions and idle.
+        if (modelObj.customizeEquipment !== false && modelObj.id !== 'normal_man') {
+          loadLocomotionLibrary(gltfLoader)
+            .then((libraryClips) => {
+              if (requestId !== modelLoadRequestRef.current || !mixerRef.current) return;
+              let updated = false;
+              ['Walk', 'Run'].forEach((name) => {
+                const sourceClip = libraryClips.find((clip) => clip.name === name);
+                const retargetedClip = sourceClip && retargetMixamoClip(sourceClip, object3d, name);
+                if (!retargetedClip) return;
+
+                const wasActive = activeAnimationRef.current === name;
+                const oldAction = acts[name];
+                const action = mixer.clipAction(retargetedClip);
+                action.setLoop(THREE.LoopRepeat, Infinity);
+                action.clampWhenFinished = false;
+                acts[name] = action;
+                actionsRef.current[name] = action;
+                if (!foundNames.includes(name)) foundNames.push(name);
+                if (wasActive) {
+                  oldAction?.stop();
+                  action.reset();
+                  action.setEffectiveTimeScale(animSpeedRef.current || 1.0);
+                  action.setEffectiveWeight(1.0);
+                  action.play();
+                  activeActionRef.current = action;
+                }
+                updated = true;
+              });
+
+              if (updated) {
+                const preferred = modelObj.preferredOrder || [];
+                setAvailableAnimations([
+                  ...preferred.filter((name) => foundNames.includes(name)),
+                  ...foundNames.filter((name) => !preferred.includes(name))
+                ]);
+              }
+            })
+            .catch((err) => console.warn('Using procedural locomotion fallback:', err));
+        }
       },
       undefined,
       (err) => {
@@ -520,7 +607,7 @@ export const CharacterViewer3D = ({
     if (previewAnimation && actionsRef.current[previewAnimation]) {
       switchAnimation(previewAnimation);
     }
-  }, [previewAnimation]);
+  }, [previewAnimation, availableAnimations]);
 
   // Rank-up celebration trigger
   useEffect(() => {
