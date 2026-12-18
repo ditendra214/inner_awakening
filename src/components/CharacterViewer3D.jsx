@@ -109,6 +109,7 @@ export const CharacterViewer3D = ({
   lobbyTelemetry = null,
   onCharacterTap = null,
   reduceMotion = false,
+  showGroundPedestal = true,
   modelHeight = 2.15,
   cameraLookAtY = 0.08,
   cameraDistance = null,
@@ -226,7 +227,7 @@ export const CharacterViewer3D = ({
     scene.add(warmFillLight);
 
     // Floor Pedestal & Cyan Glowing Ring (skip simple pedestal when futuristicLobby arena builds its multi-tier dais)
-    if (!futuristicLobbyRef.current) {
+    if (!futuristicLobbyRef.current && showGroundPedestal) {
       const floorGeo = new THREE.CylinderGeometry(1.4, 1.48, 0.08, 48);
       const floorMat = new THREE.MeshStandardMaterial({
         color: 0x14161f,

@@ -317,6 +317,7 @@ export const GameLobbyView = () => {
                   showTopBar={false}
                   showBottomBar={false}
                   compact={true}
+                  showGroundPedestal={false}
                   reduceMotion={reduceMotion}
                   modelHeight={activePet.previewHeight}
                   cameraLookAtY={activePet.cameraLookAtY}

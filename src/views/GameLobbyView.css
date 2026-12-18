@@ -986,9 +986,9 @@
   position: absolute;
   z-index: 4;
   left: 55%;
-  bottom: 20%;
+  bottom: 0;
   width: clamp(118px, 16cqw, 238px);
-  height: 39%;
+  height: 46%;
   pointer-events: none;
   filter: drop-shadow(0 0 15px rgba(34, 211, 238, 0.24));
 }
@@ -1000,7 +1000,7 @@
 .game-lobby-shell .scene-companion-tag {
   position: absolute;
   z-index: 2;
-  bottom: 2%;
+  bottom: 8%;
   left: 50%;
   display: flex;
   flex-direction: column;
