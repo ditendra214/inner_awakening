@@ -81,14 +81,16 @@ export const GameLobbyView = () => {
     logValidatedSteps,
     unclaimedVaultRewards,
     reduceMotion,
+    selectedLobbyCharacter,
     selectedVaultCharacter,
+    setSelectedLobbyCharacter,
     selectedPetCompanion
   } = useGame();
 
   const [activeNav, setActiveNav] = useState('inventory');
   const [topTab, setTopTab] = useState('social'); // 'social' | 'nutrition' | 'activity'
   const [selectedRowId, setSelectedRowId] = useState(null);
-  const [selectedModel, setSelectedModel] = useState(selectedVaultCharacter || 'ch02');
+  const [selectedModel, setSelectedModel] = useState(selectedLobbyCharacter || selectedVaultCharacter || 'ch02');
   const [previewAnim, setPreviewAnim] = useState('Idle');
   const [cinematicCamera, setCinematicCamera] = useState(true);
   const [cameraResetRequest, setCameraResetRequest] = useState(0);
@@ -122,10 +124,14 @@ export const GameLobbyView = () => {
   }, []);
 
   useEffect(() => {
-    if (!selectedVaultCharacter) return;
-    setSelectedModel(selectedVaultCharacter);
+    if (!selectedLobbyCharacter || selectedLobbyCharacter === selectedModel) return;
+    setSelectedModel(selectedLobbyCharacter);
     setPreviewAnim('Idle');
-  }, [selectedVaultCharacter]);
+  }, [selectedLobbyCharacter, selectedModel]);
+
+  useEffect(() => {
+    if (selectedModel) setSelectedLobbyCharacter(selectedModel);
+  }, [selectedModel, setSelectedLobbyCharacter]);
 
   // GSAP Entrance & Idle Micro-Animations (respects reduceMotion)
   useEffect(() => {

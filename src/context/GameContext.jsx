@@ -837,6 +837,11 @@ export const GameProvider = ({ children }) => {
     } catch { return ['ch02']; }
   });
   const [selectedVaultCharacter, setSelectedVaultCharacter] = useState(() => localStorage.getItem('ia_selected_vault_character') || 'ch02');
+  const [selectedLobbyCharacter, setSelectedLobbyCharacter] = useState(() => (
+    localStorage.getItem('ia_selected_lobby_character')
+    || localStorage.getItem('ia_selected_vault_character')
+    || 'ch02'
+  ));
   const [petOwnedCompanions, setPetOwnedCompanions] = useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem('ia_pet_owned_companions') || '[]');
@@ -882,6 +887,7 @@ export const GameProvider = ({ children }) => {
   useEffect(() => { localStorage.setItem('ia_vault_chests', JSON.stringify(vaultChests)); }, [vaultChests]);
   useEffect(() => { localStorage.setItem('ia_vault_owned_characters', JSON.stringify(vaultOwnedCharacters)); }, [vaultOwnedCharacters]);
   useEffect(() => { localStorage.setItem('ia_selected_vault_character', selectedVaultCharacter); }, [selectedVaultCharacter]);
+  useEffect(() => { localStorage.setItem('ia_selected_lobby_character', selectedLobbyCharacter); }, [selectedLobbyCharacter]);
   useEffect(() => { localStorage.setItem('ia_pet_owned_companions', JSON.stringify(petOwnedCompanions)); }, [petOwnedCompanions]);
   useEffect(() => { localStorage.setItem('ia_selected_pet_companion', selectedPetCompanion); }, [selectedPetCompanion]);
   useEffect(() => { localStorage.setItem('ia_research_points', researchPoints.toString()); }, [researchPoints]);
@@ -1251,6 +1257,7 @@ export const GameProvider = ({ children }) => {
     setBlueCrystals(previous => previous - character.costCrystals);
     setVaultOwnedCharacters(previous => [...new Set([...previous, character.id])]);
     setSelectedVaultCharacter(character.id);
+    setSelectedLobbyCharacter(character.id);
     sound.playLevelUp();
     addNotification({
       title: '[ CHARACTER ACQUIRED ]',
@@ -1263,6 +1270,7 @@ export const GameProvider = ({ children }) => {
   const selectVaultCharacter = (characterId) => {
     if (!vaultOwnedCharacters.includes(characterId)) return { success: false, reason: 'Unlock this character before selecting it.' };
     setSelectedVaultCharacter(characterId);
+    setSelectedLobbyCharacter(characterId);
     sound.playClick();
     return { success: true };
   };
@@ -1611,6 +1619,8 @@ export const GameProvider = ({ children }) => {
         vaultChests,
         vaultOwnedCharacters,
         selectedVaultCharacter,
+        selectedLobbyCharacter,
+        setSelectedLobbyCharacter,
         buyVaultCharacter,
         selectVaultCharacter,
         petOwnedCompanions,

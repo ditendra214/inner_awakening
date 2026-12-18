@@ -39,7 +39,7 @@ export const WorkoutModal = ({ isOpen, onClose, onRankUpCelebration }) => {
     const earnedRp = Math.round(validReps * 3.5);
 
     setTimeout(() => {
-      const oldRp = rankScore || 3487;
+      const oldRp = Number.isFinite(Number(rankScore)) ? Number(rankScore) : 0;
       const newRp = oldRp + earnedRp;
 
       const oldRank = getRankByPoints(oldRp);
