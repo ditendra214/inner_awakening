@@ -993,6 +993,26 @@
   pointer-events: none;
 }
 
+.game-lobby-shell .scene-companion-hotspot {
+  position: absolute;
+  z-index: 6;
+  top: 50%;
+  left: 58%;
+  width: 16%;
+  height: 38%;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  cursor: help;
+  pointer-events: auto;
+}
+
+.game-lobby-shell .scene-companion-hotspot:focus-visible {
+  outline: 2px solid #67e8f9;
+  outline-offset: 2px;
+}
+
 .game-lobby-shell .scene-companion-tag {
   position: absolute;
   z-index: 2;
@@ -1014,6 +1034,16 @@
   line-height: 1.1;
   white-space: nowrap;
   pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(-50%) translateY(4px);
+  transition: opacity 160ms ease, transform 160ms ease, visibility 160ms;
+}
+
+.game-lobby-shell .scene-companion-name-visible .scene-companion-tag {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
 }
 
 .game-lobby-shell .scene-companion-tag span {

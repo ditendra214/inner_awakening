@@ -96,17 +96,28 @@ export const GameLobbyView = () => {
   const [hydrationMl, setHydrationMl] = useState(1750);
   const [proteinGrams, setProteinGrams] = useState(110);
   const activePet = PET_COMPANIONS.find((pet) => pet.id === selectedPetCompanion) || PET_COMPANIONS[0];
+  const [companionHovered, setCompanionHovered] = useState(false);
+  const [companionPressed, setCompanionPressed] = useState(false);
+  const [companionTapped, setCompanionTapped] = useState(false);
 
   const [toastMessage, setToastMessage] = useState('');
   const [toastVisible, setToastVisible] = useState(false);
   const toastTimerRef = useRef(null);
   const animationTimerRef = useRef(null);
+  const companionNameTimerRef = useRef(null);
   const lobbyRootRef = useRef(null);
+
+  const revealCompanionName = () => {
+    setCompanionTapped(true);
+    if (companionNameTimerRef.current) clearTimeout(companionNameTimerRef.current);
+    companionNameTimerRef.current = window.setTimeout(() => setCompanionTapped(false), 1800);
+  };
 
   useEffect(() => {
     return () => {
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
       if (animationTimerRef.current) clearTimeout(animationTimerRef.current);
+      if (companionNameTimerRef.current) clearTimeout(companionNameTimerRef.current);
     };
   }, []);
 
@@ -312,7 +323,7 @@ export const GameLobbyView = () => {
               }}
             />
             {activePet && (
-              <div className="scene-companion" aria-label={`${activePet.name}, your active companion`}>
+              <div className={`scene-companion ${companionHovered || companionPressed || companionTapped ? 'scene-companion-name-visible' : ''}`}>
                 <CharacterViewer3D
                   key={activePet.id}
                   className="scene-companion-viewer"
@@ -330,6 +341,19 @@ export const GameLobbyView = () => {
                   modelHeight={activePet.lobbyHeight}
                   cameraDistance={4.6}
                   cameraHeight={0.08}
+                />
+                <button
+                  type="button"
+                  className="scene-companion-hotspot"
+                  aria-label={`Show ${activePet.name}, your active companion`}
+                  onPointerEnter={() => setCompanionHovered(true)}
+                  onPointerLeave={() => { setCompanionHovered(false); setCompanionPressed(false); }}
+                  onPointerDown={() => setCompanionPressed(true)}
+                  onPointerUp={() => { setCompanionPressed(false); revealCompanionName(); }}
+                  onPointerCancel={() => setCompanionPressed(false)}
+                  onFocus={() => setCompanionHovered(true)}
+                  onBlur={() => { setCompanionHovered(false); setCompanionPressed(false); }}
+                  onClick={revealCompanionName}
                 />
                 <div className="scene-companion-tag">
                   <span>ACTIVE COMPANION</span>
