@@ -11,6 +11,7 @@ import { CharacterVisualCustomizer } from '../services/characterVisualCustomizer
 import { generateFitnessClips } from '../utils/fitnessAnimations';
 import { attachFuturisticLobbyEnvironment } from '../utils/futuristicLobbyScene';
 import { VAULT_CHARACTERS } from '../data/vaultCharacters';
+import { PET_COMPANIONS } from '../data/petCompanions';
 
 // Display the fitness avatars used by the lobby.
 const AVAILABLE_MODELS = [
@@ -34,8 +35,30 @@ const AVAILABLE_MODELS = [
     icon: User,
     path: character.model,
     preferredOrder: [character.idleName]
+  })),
+  ...PET_COMPANIONS.map(pet => ({
+    id: pet.id,
+    name: pet.name,
+    icon: Sparkles,
+    path: pet.model,
+    customizeEquipment: false,
+    preferredOrder: [pet.idleName]
   }))
 ];
+
+const disposeModelResources = (root) => {
+  root.traverse((node) => {
+    if (!node.isMesh) return;
+    node.geometry?.dispose();
+    const materials = Array.isArray(node.material) ? node.material : [node.material];
+    materials.filter(Boolean).forEach((material) => {
+      Object.values(material).forEach((value) => {
+        if (value?.isTexture) value.dispose();
+      });
+      material.dispose();
+    });
+  });
+};
 
 // User-friendly animation label helper
 const getAnimDisplayInfo = (name) => {
@@ -85,7 +108,11 @@ export const CharacterViewer3D = ({
   cameraResetRequest = 0,
   lobbyTelemetry = null,
   onCharacterTap = null,
-  reduceMotion = false
+  reduceMotion = false,
+  modelHeight = 2.15,
+  cameraLookAtY = 0.08,
+  cameraDistance = null,
+  cameraHeight = 0.08
 }) => {
   const mountRef = useRef(null);
   const { sound, playerEquipment } = useGame();
@@ -163,8 +190,8 @@ export const CharacterViewer3D = ({
 
     // Camera framed on character
     const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
-    camera.position.set(0, 0.08, compact ? 3.2 : futuristicLobbyRef.current ? 4.6 : 3.8);
-    camera.lookAt(0, futuristicLobbyRef.current ? -0.24 : 0.08, 0);
+    camera.position.set(0, cameraHeight, cameraDistance ?? (compact ? 3.2 : futuristicLobbyRef.current ? 4.6 : 3.8));
+    camera.lookAt(0, futuristicLobbyRef.current ? -0.24 : cameraLookAtY, 0);
     cameraRef.current = camera;
 
     // WebGL Renderer with Tone Mapping & Soft Shadows
@@ -332,8 +359,11 @@ export const CharacterViewer3D = ({
 
     // Clear previous models from group
     while (loadedModelGroupRef.current.children.length > 0) {
-      loadedModelGroupRef.current.remove(loadedModelGroupRef.current.children[0]);
+      const previousModel = loadedModelGroupRef.current.children[0];
+      disposeModelResources(previousModel);
+      loadedModelGroupRef.current.remove(previousModel);
     }
+    currentModelObjectRef.current = null;
 
     const modelObj = AVAILABLE_MODELS.find(m => m.id === modelKey) || AVAILABLE_MODELS[0];
 
@@ -348,7 +378,7 @@ export const CharacterViewer3D = ({
         const box = new THREE.Box3().setFromObject(object3d);
         const size = box.getSize(new THREE.Vector3());
         const center = box.getCenter(new THREE.Vector3());
-        const targetHeight = 2.15;
+        const targetHeight = modelHeight;
         const scale = targetHeight / (size.y || 1);
 
         object3d.scale.setScalar(scale);
@@ -369,7 +399,7 @@ export const CharacterViewer3D = ({
         currentModelObjectRef.current = object3d;
 
         // Apply modular equipment visuals (clothing materials, hair, masks, accessories, auras)
-        if (characterGroupRef.current) {
+        if (characterGroupRef.current && modelObj.customizeEquipment !== false) {
           characterVisualCustomizer.applyEquipment(
             object3d, 
             characterGroupRef.current, 
@@ -426,7 +456,9 @@ export const CharacterViewer3D = ({
           setAvailableAnimations(ordered);
 
           // Default animation (Idle for Normal Man, SambaDance for Michelle)
-          const defaultAnim = ordered.find(n => n.toLowerCase().includes('idle')) || ordered[0];
+          const defaultAnim = modelObj.preferredOrder?.find(name => acts[name])
+            || ordered.find(n => n.toLowerCase().includes('idle'))
+            || ordered[0];
           if (defaultAnim && acts[defaultAnim]) {
             acts[defaultAnim].reset();
             acts[defaultAnim].enabled = true;
@@ -465,7 +497,7 @@ export const CharacterViewer3D = ({
 
   // Re-apply equipment visuals dynamically whenever effectiveEquipment changes
   useEffect(() => {
-    if (currentModelObjectRef.current && characterGroupRef.current) {
+    if (selectedModelInfo.customizeEquipment !== false && currentModelObjectRef.current && characterGroupRef.current) {
       characterVisualCustomizer.applyEquipment(
         currentModelObjectRef.current,
         characterGroupRef.current,

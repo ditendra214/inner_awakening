@@ -837,6 +837,13 @@ export const GameProvider = ({ children }) => {
     } catch { return ['ch02']; }
   });
   const [selectedVaultCharacter, setSelectedVaultCharacter] = useState(() => localStorage.getItem('ia_selected_vault_character') || 'ch02');
+  const [petOwnedCompanions, setPetOwnedCompanions] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('ia_pet_owned_companions') || '[]');
+      return Array.from(new Set(['pet_labrador', ...saved]));
+    } catch { return ['pet_labrador']; }
+  });
+  const [selectedPetCompanion, setSelectedPetCompanion] = useState(() => localStorage.getItem('ia_selected_pet_companion') || 'pet_labrador');
 
   const [researchPoints, setResearchPoints] = useState(() => {
     const saved = localStorage.getItem('ia_research_points');
@@ -875,6 +882,8 @@ export const GameProvider = ({ children }) => {
   useEffect(() => { localStorage.setItem('ia_vault_chests', JSON.stringify(vaultChests)); }, [vaultChests]);
   useEffect(() => { localStorage.setItem('ia_vault_owned_characters', JSON.stringify(vaultOwnedCharacters)); }, [vaultOwnedCharacters]);
   useEffect(() => { localStorage.setItem('ia_selected_vault_character', selectedVaultCharacter); }, [selectedVaultCharacter]);
+  useEffect(() => { localStorage.setItem('ia_pet_owned_companions', JSON.stringify(petOwnedCompanions)); }, [petOwnedCompanions]);
+  useEffect(() => { localStorage.setItem('ia_selected_pet_companion', selectedPetCompanion); }, [selectedPetCompanion]);
   useEffect(() => { localStorage.setItem('ia_research_points', researchPoints.toString()); }, [researchPoints]);
   useEffect(() => { localStorage.setItem('ia_research_nodes', JSON.stringify(unlockedResearchNodes)); }, [unlockedResearchNodes]);
   useEffect(() => { localStorage.setItem('ia_free_spin_at', freeSpinReadyAt.toString()); }, [freeSpinReadyAt]);
@@ -1258,6 +1267,29 @@ export const GameProvider = ({ children }) => {
     return { success: true };
   };
 
+  const buyPetCompanion = (pet) => {
+    if (!pet?.id) return { success: false, reason: 'Pet listing not found.' };
+    if (petOwnedCompanions.includes(pet.id)) return { success: false, reason: 'This pet is already in your collection.' };
+    if (level < pet.level) return { success: false, reason: `Reach Lv. ${pet.level} to unlock ${pet.name}.` };
+    if (fitCoins < pet.costCoins) return { success: false, reason: `You need ${(pet.costCoins - fitCoins).toLocaleString()} more FitCoins.` };
+    if (blueCrystals < pet.costCrystals) return { success: false, reason: `You need ${pet.costCrystals - blueCrystals} more Blue Crystals.` };
+
+    setFitCoins(previous => previous - pet.costCoins);
+    setBlueCrystals(previous => previous - pet.costCrystals);
+    setPetOwnedCompanions(previous => [...new Set([...previous, pet.id])]);
+    setSelectedPetCompanion(pet.id);
+    sound.playLevelUp();
+    addNotification({ title: '[ COMPANION ACQUIRED ]', message: `${pet.name} joined your pet collection.`, type: 'reward' });
+    return { success: true, pet };
+  };
+
+  const selectPetCompanion = (petId) => {
+    if (!petOwnedCompanions.includes(petId)) return { success: false, reason: 'Unlock this pet before selecting it.' };
+    setSelectedPetCompanion(petId);
+    sound.playClick();
+    return { success: true };
+  };
+
   // Purchase Equipment
   const buyEquipment = (itemId) => {
     const item = inventory.find(i => i.id === itemId);
@@ -1581,6 +1613,10 @@ export const GameProvider = ({ children }) => {
         selectedVaultCharacter,
         buyVaultCharacter,
         selectVaultCharacter,
+        petOwnedCompanions,
+        selectedPetCompanion,
+        buyPetCompanion,
+        selectPetCompanion,
         claimVaultReward,
         openVaultChest,
         researchPoints,
