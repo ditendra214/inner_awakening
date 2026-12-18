@@ -4,6 +4,7 @@ import { navigationManager } from './services/navigationManager';
 
 import { GameLobbyView } from './views/GameLobbyView';
 import { RankView } from './views/RankView';
+import { RankGoalsPage } from './views/RankGoalsPage';
 import { InventoryPage } from './views/InventoryPage';
 import { ArtifactGearPage } from './views/ArtifactGearPage';
 import { UpgradeArtifactPage } from './views/UpgradeArtifactPage';
@@ -76,6 +77,10 @@ const GameClientViewport = () => {
 
         {currentPage === 'rank' && (
           <RankView />
+        )}
+
+        {currentPage === 'rank-goals' && (
+          <RankGoalsPage />
         )}
 
         {currentPage === 'inventory' && (

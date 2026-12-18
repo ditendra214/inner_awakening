@@ -1,5 +1,5 @@
 import React from 'react';
-import { Crown, Flame, Dumbbell, ChevronRight, X, CheckCircle2, Trophy } from 'lucide-react';
+import { Crown, Flame, Dumbbell, ChevronRight, X, CheckCircle2, Trophy, Gift, Target } from 'lucide-react';
 import { useGame } from '../context/GameContext';
 import { CharacterViewer3D } from '../components/CharacterViewer3D';
 import { navigationManager } from '../services/navigationManager';
@@ -15,7 +15,6 @@ export const RankView = () => {
     playerEquipment,
     profile,
     selectedLobbyCharacter,
-    streak,
     reduceMotion,
     displayRankInLobby,
     setDisplayRankInLobby
@@ -28,13 +27,6 @@ export const RankView = () => {
   const nextRank = getNextRank(currentRank.id);
   const progressPercent = calculateRankProgress(currentPoints, currentRank);
   const pointsToNext = nextRank ? Math.max(0, nextRank.minRp - currentPoints) : 0;
-
-  // Streak, Workouts, Calories statistics
-  const fitnessStats = {
-    streak: streak ?? 0,
-    workouts: 178,
-    calories: 52340
-  };
 
   const handleOpenMissions = () => {
     sound.playClick();
@@ -71,7 +63,7 @@ export const RankView = () => {
       {/* ========================================================================= */}
       {/* Rank arena: selected lobby athlete, progression, and session action */}
       {/* ========================================================================= */}
-      <div className="rank-view-stage flex-1 grid grid-cols-12 gap-0 overflow-hidden relative">
+      <div className="rank-view-stage flex-1 grid gap-0 overflow-hidden relative">
         <div className="rank-view-wallpaper" aria-hidden="true" />
 
         <aside className="rank-ladder-panel" aria-label="Vertical rank ladder">
@@ -98,6 +90,9 @@ export const RankView = () => {
                     <small>{rank.minRp.toLocaleString()} RP+</small>
                   </span>
                   {isActive && <span className="rank-ladder-current">YOU</span>}
+                  <span className="rank-ladder-reward" title={`Rank reward: ${rank.bonusText}`}>
+                    <Gift size={10} /> <span>{rank.bonusText}</span>
+                  </span>
                 </div>
               );
             })}
@@ -212,39 +207,27 @@ export const RankView = () => {
               <span>Display rank in lobby</span>
             </label>
 
-            {/* 3 Quick Fitness Statistic Cards */}
-            <div className="w-full grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-slate-800/80">
-              <div className="bg-slate-950/60 p-2 rounded-xl border border-slate-800/80 text-center">
-                <div className="text-[9px] text-slate-400 uppercase tracking-wider flex items-center justify-center space-x-1">
-                  <Flame className="w-3 h-3 text-red-500 fill-red-500" />
-                  <span>STREAK</span>
-                </div>
-                <div className="text-sm font-black text-white font-mono mt-0.5">
-                  {fitnessStats.streak} DAYS
-                </div>
+            <div className="rank-rewards-row" aria-label="Current rank rewards">
+              <div className="rank-reward-tile">
+                <span className="rank-reward-icon"><img src="/assets/season-fitcoin.svg" alt="" /></span>
+                <span><small>RANK BONUS</small><strong>+{Math.round((currentRank.statMultiplier - 1) * 100)}%</strong></span>
               </div>
-
-              <div className="bg-slate-950/60 p-2 rounded-xl border border-slate-800/80 text-center">
-                <div className="text-[9px] text-slate-400 uppercase tracking-wider flex items-center justify-center space-x-1">
-                  <Dumbbell className="w-3 h-3 text-blue-400" />
-                  <span>WORKOUTS</span>
-                </div>
-                <div className="text-sm font-black text-white font-mono mt-0.5">
-                  {fitnessStats.workouts}
-                </div>
-              </div>
-
-              <div className="bg-slate-950/60 p-2 rounded-xl border border-slate-800/80 text-center">
-                <div className="text-[9px] text-slate-400 uppercase tracking-wider flex items-center justify-center space-x-1">
-                  <Flame className="w-3 h-3 text-amber-500 fill-amber-500" />
-                  <span>CALORIES</span>
-                </div>
-                <div className="text-sm font-black text-white font-mono mt-0.5">
-                  {fitnessStats.calories.toLocaleString()}
-                </div>
+              <div className="rank-reward-tile">
+                <span className="rank-reward-icon rank-reward-crystal"><img src="/assets/season-crystal.svg" alt="" /></span>
+                <span><small>RANK PERK</small><strong>{currentRank.bonusText}</strong></span>
               </div>
             </div>
           </div>
+
+          <button
+            type="button"
+            className="rank-goals-button"
+            onClick={() => { sound.playClick(); navigationManager.openPage('rank-goals'); }}
+          >
+            <Target size={17} />
+            <span><strong>RANK GOALS</strong><small>See every tier & RP target</small></span>
+            <ChevronRight size={16} />
+          </button>
 
           <aside className="rank-leaderboard-panel" aria-label="Season leaderboard preview">
             <div className="rank-leaderboard-heading">

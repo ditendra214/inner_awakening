@@ -1,0 +1,54 @@
+.rank-goals-page {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 100dvh;
+  overflow: auto;
+  color: #f8fafc;
+  background: #030816;
+  isolation: isolate;
+}
+.rank-goals-wallpaper { position: fixed; z-index: -1; inset: 0; background: linear-gradient(90deg, rgba(2,7,19,.91), rgba(3,9,23,.78) 48%, rgba(2,6,16,.94)), linear-gradient(0deg, rgba(2,7,19,.6), transparent 55%), url('/assets/season-strength-warrior.jpg') center 40% / cover; opacity: .78; }
+.rank-goals-topbar { position: sticky; z-index: 3; top: 0; display: flex; align-items: center; justify-content: space-between; height: 62px; padding: 8px 20px; background: linear-gradient(180deg, rgba(2,6,18,.94), rgba(2,6,18,.45)); }
+.rank-goals-back, .rank-goals-close { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid rgba(56,189,248,.42); border-radius: 11px; color: #dbeafe; background: rgba(5,18,37,.86); font: 800 10px/1 ui-monospace, monospace; letter-spacing: .08em; cursor: pointer; }
+.rank-goals-back { padding: 0 12px; }
+.rank-goals-close { width: 42px; color: #f8fafc; }
+.rank-goals-back:hover, .rank-goals-close:hover { border-color: #fbbf24; color: #fde68a; }
+.rank-goals-content { width: min(100% - 32px, 1050px); margin: 8px auto 34px; }
+.rank-goals-title { padding: 8px 4px 18px; text-align: center; }
+.rank-goals-title > span { display: inline-flex; align-items: center; gap: 7px; color: #fbbf24; font: 800 10px/1 ui-monospace, monospace; letter-spacing: .15em; }
+.rank-goals-title h1 { margin: 8px 0 5px; color: #f8fafc; font: 1000 clamp(25px, 4vw, 42px)/1 ui-sans-serif, system-ui, sans-serif; letter-spacing: .12em; text-shadow: 0 0 28px rgba(251,191,36,.22); }
+.rank-goals-title p { margin: 0 auto; max-width: 570px; color: #a9bed7; font: 500 12px/1.55 ui-sans-serif, system-ui, sans-serif; }
+.rank-goals-current-score { display: inline-flex; align-items: center; gap: 10px; margin-top: 13px; padding: 8px 13px; border: 1px solid rgba(251,191,36,.32); border-radius: 999px; background: rgba(8,18,35,.83); }
+.rank-goals-current-score strong { color: #fde047; font: 900 12px/1 ui-monospace, monospace; }
+.rank-goals-current-score span { color: #cbd5e1; font: 700 8px/1 ui-monospace, monospace; letter-spacing: .06em; }
+.rank-goals-list { display: flex; flex-direction: column; gap: 7px; }
+.rank-goal-row { display: grid; grid-template-columns: 34px 52px minmax(120px, 1.1fr) minmax(130px, 1.35fr) minmax(120px, .85fr) 78px; align-items: center; gap: 12px; min-height: 78px; padding: 9px 14px; border: 1px solid rgba(71,85,105,.52); border-radius: 15px; background: linear-gradient(100deg, rgba(5,15,31,.96), rgba(6,17,35,.83)); box-shadow: inset 0 1px 0 rgba(255,255,255,.035), 0 9px 24px rgba(0,0,0,.17); opacity: .77; transition: opacity .18s ease, border-color .18s ease, transform .18s ease, background .18s ease; }
+.rank-goal-row.is-reached { opacity: .93; }
+.rank-goal-row.is-current { border-color: color-mix(in srgb, var(--tier-color) 75%, transparent); background: linear-gradient(100deg, color-mix(in srgb, var(--tier-color) 17%, rgba(5,15,31,.96)), rgba(6,17,35,.91)); box-shadow: 0 0 25px color-mix(in srgb, var(--tier-glow) 22%, transparent), inset 0 1px 0 rgba(255,255,255,.08); opacity: 1; transform: translateX(3px); }
+.rank-goal-order { color: #72849e; font: 800 10px/1 ui-monospace, monospace; text-align: center; }
+.rank-goal-badge { display: grid; width: 50px; height: 50px; place-items: center; border: 1px solid color-mix(in srgb, var(--tier-color) 40%, rgba(71,85,105,.4)); border-radius: 12px; background: rgba(1,7,18,.72); }
+.rank-goal-badge img { width: 43px; height: 43px; object-fit: contain; filter: drop-shadow(0 0 10px var(--tier-glow)); }
+.rank-goal-name, .rank-goal-reward, .rank-goal-required { display: flex; min-width: 0; flex-direction: column; gap: 5px; }
+.rank-goal-name strong { color: var(--tier-color); font: 900 13px/1.1 ui-sans-serif, system-ui, sans-serif; letter-spacing: .06em; }
+.rank-goal-name small { overflow: hidden; color: #92a5be; font: 500 9px/1.2 ui-sans-serif, system-ui, sans-serif; text-overflow: ellipsis; white-space: nowrap; }
+.rank-goal-reward small, .rank-goal-required small { color: #7c91aa; font: 800 8px/1 ui-monospace, monospace; letter-spacing: .1em; }
+.rank-goal-reward span { overflow: hidden; color: #fcd34d; font: 700 10px/1.2 ui-sans-serif, system-ui, sans-serif; text-overflow: ellipsis; white-space: nowrap; }
+.rank-goal-required strong { color: #f8fafc; font: 900 16px/1 ui-monospace, monospace; }
+.rank-goal-required strong span { color: #fbbf24; font-size: 9px; }
+.rank-goal-state { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 24px; padding: 0 6px; border: 1px solid rgba(100,116,139,.28); border-radius: 999px; color: #8595aa; font: 900 7px/1 ui-monospace, monospace; letter-spacing: .06em; }
+.rank-goal-row.is-current .rank-goal-state { border-color: color-mix(in srgb, var(--tier-color) 56%, transparent); color: var(--tier-color); background: color-mix(in srgb, var(--tier-color) 12%, transparent); }
+.rank-goals-workout { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 220px; margin: 18px auto 0; padding: 11px 24px; border: 1px solid #fde047; border-radius: 12px; color: #111827; background: linear-gradient(100deg, #f59e0b, #fde047); font: 1000 12px/1 ui-sans-serif, system-ui, sans-serif; letter-spacing: .12em; cursor: pointer; box-shadow: 0 0 24px rgba(245,158,11,.22); }
+.rank-goals-workout span { color: #422006; font: 700 9px/1.2 ui-sans-serif, system-ui, sans-serif; letter-spacing: 0; }
+.rank-goals-workout:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.rank-goals-page button:focus-visible { outline: 2px solid #67e8f9; outline-offset: 3px; }
+@media (max-width: 720px) {
+  .rank-goal-row { grid-template-columns: 22px 44px minmax(0, 1fr) auto; gap: 8px; padding: 8px; }
+  .rank-goal-badge { width: 42px; height: 42px; }
+  .rank-goal-badge img { width: 36px; height: 36px; }
+  .rank-goal-reward { grid-column: 3 / 4; grid-row: 2; }
+  .rank-goal-required { grid-column: 4; grid-row: 1 / span 2; text-align: right; }
+  .rank-goal-state { display: none; }
+  .rank-goal-name strong { font-size: 11px; }
+  .rank-goal-name small { font-size: 8px; }
+}
