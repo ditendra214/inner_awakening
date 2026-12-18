@@ -295,7 +295,7 @@ export const GameLobbyView = () => {
               futuristicLobby={true}
               cinematicCamera={false}
               environmentOrbit={cinematicCamera}
-              lockModelRotation={true}
+              lockModelRotation={false}
               cameraResetRequest={cameraResetRequest}
               reduceMotion={reduceMotion}
               onCharacterTap={() => {

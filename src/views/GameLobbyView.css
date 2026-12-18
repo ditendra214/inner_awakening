@@ -990,7 +990,7 @@
 }
 
 .game-lobby-shell .scene-companion-viewer {
-  pointer-events: auto;
+  pointer-events: none;
 }
 
 .game-lobby-shell .scene-companion-tag {
