@@ -1,20 +1,19 @@
-import React, { useState } from 'react';
-import { Crown, Flame, Dumbbell, ChevronRight, X, CheckCircle2 } from 'lucide-react';
+import React from 'react';
+import { Crown, Flame, Dumbbell, ChevronRight, X, CheckCircle2, Trophy } from 'lucide-react';
 import { useGame } from '../context/GameContext';
 import { CharacterViewer3D } from '../components/CharacterViewer3D';
-import { WorkoutModal } from '../components/WorkoutModal';
 import { navigationManager } from '../services/navigationManager';
 import { sound } from '../services/soundEngine';
 import './RankView.css';
 import { 
   FITNESS_RANKS, getRankByPoints, getNextRank, calculateRankProgress
 } from '../utils/rankSystem';
-import confetti from 'canvas-confetti';
 
 export const RankView = () => {
   const { 
     rankScore, 
     playerEquipment,
+    profile,
     selectedLobbyCharacter,
     streak,
     reduceMotion,
@@ -22,9 +21,6 @@ export const RankView = () => {
     setDisplayRankInLobby
   } = useGame();
 
-  const [workoutModalOpen, setWorkoutModalOpen] = useState(false);
-  const [rankUpCelebration, setRankUpCelebration] = useState(false);
-  const [promotedModal, setPromotedModal] = useState(null);
 
   // Current Rank Calculations from dynamic RP
   const currentPoints = Number.isFinite(Number(rankScore)) ? Number(rankScore) : 0;
@@ -40,16 +36,17 @@ export const RankView = () => {
     calories: 52340
   };
 
-  const handleOpenWorkout = () => {
+  const handleOpenMissions = () => {
     sound.playClick();
-    setWorkoutModalOpen(true);
+    navigationManager.openPage('missions');
   };
 
-  const handleRankUpEvent = ({ oldRank, newRank }) => {
-    setRankUpCelebration(true);
-    setPromotedModal({ oldRank, newRank });
-    setTimeout(() => setRankUpCelebration(false), 5000);
-  };
+  const leaderboardEntries = [
+    { position: 1, name: 'Sovereign_Shadow', points: 5240, tier: 'MONARCH' },
+    { position: 2, name: 'Iron_Titan', points: 4890, tier: 'NATIONAL' },
+    { position: 3, name: 'Hyper_Runner', points: 4620, tier: 'NATIONAL' },
+    { position: 'YOU', name: profile?.name || 'YOU', points: currentPoints, tier: currentRank.name, isCurrent: true }
+  ];
 
   return (
     <div className={`rank-view-shell w-full h-full flex flex-col bg-[#03060f] text-slate-100 select-none overflow-hidden relative font-sans ${reduceMotion ? 'rank-reduce-motion' : ''}`}>
@@ -76,11 +73,41 @@ export const RankView = () => {
       {/* ========================================================================= */}
       <div className="rank-view-stage flex-1 grid grid-cols-12 gap-0 overflow-hidden relative">
         <div className="rank-view-wallpaper" aria-hidden="true" />
+
+        <aside className="rank-ladder-panel" aria-label="Vertical rank ladder">
+          <div className="rank-ladder-heading">
+            <span>RANK LADDER</span>
+            <small>YOUR ASCENSION</small>
+          </div>
+          <div className="rank-ladder-list">
+            {FITNESS_RANKS.slice().reverse().map((rank) => {
+              const isActive = rank.id === currentRank.id;
+              return (
+                <div
+                  key={rank.id}
+                  className={`rank-ladder-entry ${isActive ? 'is-active' : ''}`}
+                  aria-current={isActive ? 'step' : undefined}
+                  title={`${rank.name} · ${rank.minRp.toLocaleString()} RP+`}
+                  style={{ '--tier-color': rank.color, '--tier-glow': rank.glowColor }}
+                >
+                  <span className="rank-ladder-badge">
+                    <img src={rank.badge} alt="" />
+                  </span>
+                  <span className="rank-ladder-label">
+                    <strong>{rank.name}</strong>
+                    <small>{rank.minRp.toLocaleString()} RP+</small>
+                  </span>
+                  {isActive && <span className="rank-ladder-current">YOU</span>}
+                </div>
+              );
+            })}
+          </div>
+        </aside>
         
         {/* ----------------------------------------------------------------------- */}
         {/* CENTER COLUMN: OPEN 3D CHARACTER VIEWPORT (NO BOX, PBR LIGHTING) */}
         {/* ----------------------------------------------------------------------- */}
-        <div className="rank-character-stage col-span-12 md:col-span-8 lg:col-span-8 relative flex items-center justify-center min-h-[420px] md:min-h-0 overflow-visible z-10">
+        <div className="rank-character-stage relative flex items-center justify-center min-h-[420px] md:min-h-0 overflow-visible z-10">
           
           {/* Subtle atmospheric ambient glow ring behind character */}
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
@@ -95,7 +122,6 @@ export const RankView = () => {
             <CharacterViewer3D 
               className="w-full h-full"
               selectedModelProp={selectedLobbyCharacter || 'ch02'}
-              celebrateRankUp={rankUpCelebration}
               equippedOverride={playerEquipment}
               showTopBar={false}
               showBottomBar={false}
@@ -114,7 +140,7 @@ export const RankView = () => {
         {/* ----------------------------------------------------------------------- */}
         {/* RIGHT COLUMN: RANK DASHBOARD & PROGRESSION LADDER (Matches Reference Layout) */}
         {/* ----------------------------------------------------------------------- */}
-        <div className="rank-dashboard col-span-12 md:col-span-4 lg:col-span-4 p-4 md:p-5 flex flex-col justify-center z-20 overflow-y-auto space-y-3">
+        <div className="rank-dashboard p-4 md:p-5 z-20 overflow-y-auto">
           
           {/* 1. RANK CREST & DETAILS CARD */}
           <div className="rank-current-card p-4 rounded-2xl bg-gradient-to-b from-slate-900/80 via-[#0a0e1c]/90 to-slate-950/95 border border-amber-500/30 flex flex-col items-center justify-center relative overflow-hidden shadow-[0_0_30px_rgba(245,158,11,0.15)]" style={{ '--rank-accent': currentRank.color, '--rank-glow': currentRank.glowColor }}>
@@ -220,36 +246,25 @@ export const RankView = () => {
             </div>
           </div>
 
-          {/* Compact progression strip keeps every tier visible at a glance. */}
-          <div className="rank-progression-panel p-3 rounded-xl bg-slate-900/50 border border-slate-800 text-center">
-            <div className="text-[10px] font-cyber text-slate-300 uppercase tracking-wider mb-2">
-              RANK LADDER
+          <aside className="rank-leaderboard-panel" aria-label="Season leaderboard preview">
+            <div className="rank-leaderboard-heading">
+              <Trophy size={15} />
+              <div><strong>LEADERBOARD</strong><small>SEASON STANDINGS</small></div>
             </div>
-            <div className="flex items-center justify-between overflow-x-auto py-1 px-1">
-              {FITNESS_RANKS.slice().reverse().map((r, idx, arr) => {
-                const isActive = r.id === currentRank.id;
-                return (
-                  <React.Fragment key={r.id}>
-                    <div className="flex flex-col items-center flex-shrink-0" title={`${r.name} (${r.minRp}+ RP)`}>
-                      <div className={`w-7 h-7 rounded-lg p-0.5 flex items-center justify-center transition-all ${
-                        isActive 
-                          ? 'ring-2 ring-amber-400 scale-110 bg-amber-500/30 shadow-[0_0_10px_rgba(245,158,11,0.6)]' 
-                          : 'opacity-50 hover:opacity-80'
-                      }`}>
-                        <img src={r.badge} alt={r.name} className="w-full h-full object-contain" />
-                      </div>
-                      <span className={`text-[9px] font-mono mt-0.5 font-black ${isActive ? 'text-amber-400' : 'text-slate-500'}`}>
-                        {r.id}
-                      </span>
-                    </div>
-                    {idx < arr.length - 1 && (
-                      <span className="text-slate-600 text-xs mx-0.5">→</span>
-                    )}
-                  </React.Fragment>
-                );
-              })}
+            <div className="rank-leaderboard-list">
+              {leaderboardEntries.map((entry) => (
+                <div className={`rank-leaderboard-entry ${entry.isCurrent ? 'is-current' : ''}`} key={entry.position}>
+                  <span className="rank-leaderboard-position">{typeof entry.position === 'number' ? `#${entry.position}` : entry.position}</span>
+                  <span className="rank-leaderboard-person">
+                    <strong>{entry.name}</strong>
+                    <small>{entry.tier}</small>
+                  </span>
+                  <span className="rank-leaderboard-points">{entry.points.toLocaleString()}</span>
+                </div>
+              ))}
             </div>
-          </div>
+            <small className="rank-leaderboard-note">Preview standings · RP</small>
+          </aside>
 
           <div className="rank-promotion-banner" aria-live="polite">
             <div className="rank-promotion-icon"><Flame size={17} /></div>
@@ -262,7 +277,7 @@ export const RankView = () => {
 
           {/* Primary action: start a workout to earn rank points. */}
           <button
-            onClick={handleOpenWorkout}
+            onClick={handleOpenMissions}
             className="rank-workout-cta w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 hover:from-amber-400 hover:to-yellow-300 text-black font-cyber font-black text-xs md:text-sm tracking-widest uppercase shadow-[0_0_30px_rgba(245,158,11,0.6)] border border-yellow-300 transition-all duration-200 transform hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-center space-x-2"
           >
             <Dumbbell className="w-4 h-4 text-black" />
@@ -272,41 +287,6 @@ export const RankView = () => {
         </div>
       </div>
 
-      {/* Workout and rank-up feedback */}
-      <WorkoutModal 
-        isOpen={workoutModalOpen} 
-        onClose={() => setWorkoutModalOpen(false)}
-        onRankUpCelebration={handleRankUpEvent}
-      />
-
-      {/* RANK UP FANFARE MODAL */}
-      {promotedModal && (
-        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 animate-scale-up">
-          <div className="w-full max-w-md p-8 rounded-3xl bg-gradient-to-b from-[#181104] via-[#0d0901] to-black border-2 border-amber-400 shadow-[0_0_60px_rgba(245,158,11,0.5)] text-center space-y-4">
-            <div className="w-24 h-24 mx-auto my-2 filter drop-shadow-[0_0_25px_rgba(255,215,0,0.8)]">
-              <img src={promotedModal.newRank.badge} alt="Promoted" className="w-full h-full object-contain animate-bounce" />
-            </div>
-            <div className="text-amber-400 font-cyber font-black text-xs tracking-widest uppercase">
-              RANK PROMOTION ATTAINED!
-            </div>
-            <h2 className="font-cyber font-black text-2xl text-white uppercase gold-glow-text">
-              {promotedModal.newRank.name}
-            </h2>
-            <p className="text-xs text-slate-300 font-mono">
-              Congratulations! Your consistent training has elevated your hunter tier to {promotedModal.newRank.title}.
-            </p>
-            <button
-              onClick={() => {
-                sound.playClick();
-                setPromotedModal(null);
-              }}
-              className="mt-4 px-8 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-400 text-black font-cyber text-xs font-black uppercase tracking-wider shadow-lg border border-yellow-300"
-            >
-              ACCEPT HONOR & CONTINUE
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 };
