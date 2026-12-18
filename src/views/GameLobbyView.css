@@ -996,7 +996,7 @@
 .game-lobby-shell .scene-companion-tag {
   position: absolute;
   z-index: 2;
-  top: 48%;
+  top: 56%;
   bottom: auto;
   left: 68%;
   display: flex;
@@ -1047,7 +1047,7 @@
     inset: 0;
   }
   .game-lobby-shell .scene-companion-tag {
-    top: 48%;
+    top: 56%;
     left: 72%;
   }
   .game-lobby-shell .hud-top-bar {
